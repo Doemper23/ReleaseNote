@@ -1,0 +1,14 @@
+{
+  "name": "releasenote-admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.mts"
+  },
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12",
+    "@netlify/functions": "^6.1.2",
+    "blakejs": "^1.2.1",
+    "tweetnacl": "^1.0.3"
+  }
+}

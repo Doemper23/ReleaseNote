@@ -15,20 +15,21 @@ log = logging.getLogger(__name__)
 
 
 def send_email(subject: str, html: str, text: str) -> bool:
-    host = os.environ.get("SMTP_HOST")
-    to = os.environ.get("MAIL_TO")
-    if not host or not to:
-        log.info("E-mail kihagyva (SMTP_HOST / MAIL_TO nincs beállítva).")
+    user = os.environ.get("SMTP_USER") or None
+    password = os.environ.get("SMTP_PASSWORD") or None
+    host = os.environ.get("SMTP_HOST") or ("smtp.gmail.com" if user and user.endswith("@gmail.com") else None)
+    recipients = [a.strip() for a in (os.environ.get("MAIL_TO") or "").replace(";", ",").split(",") if a.strip()]
+    if not host or not recipients:
+        log.info("E-mail kihagyva (SMTP_HOST/SMTP_USER vagy MAIL_TO nincs beállítva).")
         return False
-    port = int(os.environ.get("SMTP_PORT", "465"))
-    user = os.environ.get("SMTP_USER")
-    password = os.environ.get("SMTP_PASSWORD")
-    sender = os.environ.get("MAIL_FROM") or user or to
+    port = int(os.environ.get("SMTP_PORT") or "465")
+    sender = os.environ.get("MAIL_FROM") or user or recipients[0]
 
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = sender
-    msg["To"] = to
+    msg["To"] = sender
+    # A címzettek titkos másolatban kapják, így nem látják egymás címét.
     msg.set_content(text)
     msg.add_alternative(html, subtype="html")
 
@@ -37,14 +38,14 @@ def send_email(subject: str, html: str, text: str) -> bool:
         with smtplib.SMTP_SSL(host, port, context=ctx, timeout=60) as s:
             if user:
                 s.login(user, password or "")
-            s.send_message(msg)
+            s.send_message(msg, to_addrs=recipients)
     else:
         with smtplib.SMTP(host, port, timeout=60) as s:
             s.starttls(context=ctx)
             if user:
                 s.login(user, password or "")
-            s.send_message(msg)
-    log.info("E-mail elküldve: %s", to)
+            s.send_message(msg, to_addrs=recipients)
+    log.info("E-mail elküldve %d címzettnek.", len(recipients))
     return True
 
 

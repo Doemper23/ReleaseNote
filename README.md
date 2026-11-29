@@ -82,3 +82,29 @@ melyik feed működik; ami nem működik, az csak figyelmeztetést ír, a futás
 
 Lásd `config.yaml`: régiók, nyelv, időablak, népszerűségi küszöb, kiemelések száma,
 RSS-hírforrások és a minőségi tiltólista.
+
+## Admin felület és ütemezés (élesített működés)
+
+```
+Netlify (releasenote-admin)                       GitHub Actions (ReleaseNote workflow)
+├─ Admin UI: címzettek, időpont, kulcsok   ──►    python -m releasenote  →  e-mail
+├─ /api/*: beállítások (Netlify Blobs)           (secretek: TMDB, Gmail, MAIL_TO …)
+└─ ütemező: 5 percenként, Europe/Budapest  ──►    workflow_dispatch (send / preview / test)
+```
+
+- **Időzítés:** a Netlify ütemezője 5 percenként fut, és Budapest helyi idő szerint dönt.
+  A nyári és téli időszámítást ezért magától követi, az időpontot pedig az admin felületen lehet
+  átállítani. Naponta egyszer indít; ha késik, 2 órán belül pótolja a küldést.
+- **Szinkronizálás most:** azonnal elindítja a gyűjtést és a küldést. Mellette van egy
+  „Csak gyűjtés” (előnézet) és egy „Teszt e-mail” gomb is.
+- **Címzettek:** az admin felületen kezelhetők. Mentéskor a `MAIL_TO` GitHub secretbe kerülnek,
+  így nem jelennek meg a nyilvános futási naplóban. A címzettek titkos másolatban kapják a levelet.
+- **Kulcsok:** az admin felületről írhatók (TMDB, Gmail, OMDb, Anthropic). Titkosítva kerülnek
+  a GitHub Actions secretek közé, és onnan nem olvashatók vissza.
+- **Belépés:** a projekt Netlify csapat-belépéssel védett. Tartalékként az `ADMIN_PASSWORD`
+  környezeti változóban tárolt jelszó is működik.
+
+### Szükséges GitHub token (egyszer, az admin felületen kell megadni)
+
+Fine-grained personal access token, csak erre a repóra: *Actions: Read and write*,
+*Secrets: Read and write* (a *Metadata: Read* automatikus).

@@ -51,10 +51,18 @@ def run(argv: list[str] | None = None) -> int:
     ap.add_argument("--date", help="Futtatási nap (alap: ma), YYYY-MM-DD")
     ap.add_argument("--dry-run", action="store_true", help="Nem küld értesítést és nem írja az állapotot")
     ap.add_argument("--ignore-seen", action="store_true", help="A korábban elküldött címeket is mutatja")
+    ap.add_argument("--test", action="store_true",
+                    help="Teszt e-mail: 7 napra visszanéz, a már elküldötteket is mutatja, nem írja az állapotot")
     args = ap.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     cfg = load_config(args.config)
+    if args.test:
+        args.ignore_seen = True
+        cfg["lookback_days"] = max(int(cfg["lookback_days"]), 7)
+        cfg["send_when_empty"] = True
+        if isinstance(cfg.get("physical"), dict):
+            cfg["physical"]["lookback_days"] = max(int(cfg["physical"].get("lookback_days", 3)), 7)
     today = date.fromisoformat(args.date) if args.date else date.today()
     seen = SeenStore(args.state)
 
@@ -71,7 +79,7 @@ def run(argv: list[str] | None = None) -> int:
     html = render.render_html(items, lead, news_items, cfg, today, physical=phys,
                               omdb=bool(os.environ.get("OMDB_API_KEY")))
     text = render.render_text(items, lead, today, physical=phys)
-    subject = f"ReleaseNote {today.isoformat()} – {len(items)} új VOD-film" + (
+    subject = ("[TESZT] " if args.test else "") + f"ReleaseNote {today.isoformat()} – {len(items)} új VOD-film" + (
         f", élen: {items[0].title}" if items else "") + (f" · {len(phys)} fizikai kiadás" if phys else "")
 
     out = Path(args.out)
@@ -93,6 +101,9 @@ def run(argv: list[str] | None = None) -> int:
     except Exception as e:
         log.error("Telegram küldés sikertelen: %s", e)
 
+    if sent and args.test:
+        log.info("Teszt e-mail elküldve – az állapot nem változik.")
+        return 0
     if sent:
         for r in [*items, *phys]:
             seen.add(r.key, today)

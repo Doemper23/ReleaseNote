@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ReleaseNote Admin</title>
+<style>
+:root{--bg:#f3efe7;--card:#fffdf8;--ink:#1b1b1b;--muted:#6b6458;--line:#ddd5c6;--accent:#9b1c1c;--accent-ink:#fff;--ok:#1f7a3a;--warn:#8a5a00;--bad:#a02020;--chip:#efe8da}
+@media (prefers-color-scheme:dark){:root{--bg:#171512;--card:#211e1a;--ink:#eee8dc;--muted:#a89f90;--line:#3a352d;--accent:#d0473f;--accent-ink:#fff;--ok:#5cc27a;--warn:#e0a63a;--bad:#ef6b6b;--chip:#2c2822}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{border-bottom:3px double var(--ink);padding:18px 16px 10px;text-align:center}
+header h1{margin:0;font:700 30px Georgia,"Times New Roman",serif;letter-spacing:.5px}
+header p{margin:2px 0 0;color:var(--muted);font-size:12px;letter-spacing:1.5px;text-transform:uppercase}
+main{max-width:860px;margin:0 auto;padding:18px 16px 60px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.card h2{margin:0 0 10px;font:700 18px Georgia,serif}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.stat{background:var(--chip);border-radius:6px;padding:10px 12px}
+.stat b{display:block;font-size:20px}
+.stat span{color:var(--muted);font-size:12px}
+input[type=email],input[type=text],input[type=password],input[type=time]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+input:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:6px;padding:8px 14px;cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+button.big{padding:12px 20px;font-size:16px}
+button:disabled{opacity:.55;cursor:progress}
+ul.list{list-style:none;padding:0;margin:0 0 10px;display:grid;gap:6px}
+ul.list li{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--chip);border-radius:6px;padding:6px 6px 6px 12px;overflow-wrap:anywhere}
+.muted{color:var(--muted);font-size:13px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.table-wrap{overflow-x:auto}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;max-width:calc(100% - 32px);display:none;z-index:9}
+.secret-row{display:grid;grid-template-columns:minmax(140px,190px) 1fr auto auto;gap:8px;align-items:center;margin-bottom:8px}
+@media (max-width:560px){.secret-row{grid-template-columns:1fr auto}.secret-row input{grid-column:1/-1}}
+#login{max-width:380px;margin:12vh auto}
+.hidden{display:none!important}
+label.switch{display:flex;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+<header><h1>ReleaseNote</h1><p>Admin · napi VOD-hírlap</p></header>
+
+<div id="login" class="card">
+  <h2>Belépés</h2>
+  <form id="loginForm" class="row">
+    <input id="pw" type="password" placeholder="Admin jelszó" autocomplete="current-password" style="flex:1" required>
+    <button class="primary" type="submit">Belépés</button>
+  </form>
+  <p id="loginErr" class="bad"></p>
+</div>
+
+<main id="app" class="hidden">
+  <section class="card">
+    <h2>Állapot</h2>
+    <div class="grid2">
+      <div class="stat"><span>Következő küldés</span><b id="nextRun">–</b><span id="tzInfo"></span></div>
+      <div class="stat"><span>Utolsó indítás</span><b id="lastTrigger">–</b><span id="lastTriggerInfo"></span></div>
+      <div class="stat"><span>Küldő (GitHub Actions)</span><b id="ghStatus">–</b><span id="ghInfo"></span></div>
+    </div>
+    <p id="missing" class="warn"></p>
+  </section>
+
+  <section class="card">
+    <h2>Szinkronizálás most</h2>
+    <p class="muted">Azonnal elindítja a gyűjtést (TMDB, hírek, fizikai kiadások) és a kiküldést a megadott címekre. A futás 1–3 perc; az eredmény lent, a futások között látszik.</p>
+    <div class="row">
+      <button class="primary big" data-sync="send">Szinkronizálás most</button>
+      <button data-sync="preview">Csak gyűjtés (előnézet, nem küld)</button>
+      <button data-sync="test">Teszt e-mail</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Címzettek</h2>
+    <ul id="recipients" class="list"></ul>
+    <form id="addForm" class="row">
+      <input id="newEmail" type="email" placeholder="uj.cim@pelda.hu" style="flex:1" required>
+      <button type="submit">Hozzáadás</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Időzítés</h2>
+    <div class="row">
+      <label>Napi küldés ideje (Budapest): <input id="sendTime" type="time" step="60" required></label>
+      <label class="switch"><input id="enabled" type="checkbox"> Napi küldés bekapcsolva</label>
+      <button class="primary" id="saveSchedule">Mentés</button>
+    </div>
+    <p class="muted">Az ütemező 5 percenként ellenőriz, ezért a levél a megadott idő után legfeljebb ~5 perccel indul, és 1–3 perc alatt érkezik meg. A nyári/téli időszámítás váltását automatikusan követi.</p>
+  </section>
+
+  <section class="card">
+    <h2>Futások</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Indítva</th><th>Mód</th><th>Állapot</th><th></th></tr></thead>
+      <tbody id="runs"><tr><td colspan="4" class="muted">–</td></tr></tbody>
+    </table></div>
+    <div class="row" style="margin-top:8px"><button id="refresh">Frissítés</button></div>
+  </section>
+
+  <section class="card">
+    <h2>Kulcsok és hozzáférések</h2>
+    <p class="muted">Csak írhatók: a mentett értékek titkosítva kerülnek a GitHub Actions secretek közé, és innen nem olvashatók vissza.</p>
+    <div class="secret-row">
+      <b>GitHub token</b>
+      <input id="ghToken" type="password" placeholder="github_pat_…" autocomplete="off">
+      <span id="ghTokenState" class="muted"></span>
+      <button id="saveGh">Mentés</button>
+    </div>
+    <div id="secretRows"></div>
+  </section>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const LABELS = {
+  TMDB_READ_TOKEN: "TMDB read token", SMTP_USER: "Gmail cím (küldő)", SMTP_PASSWORD: "Gmail alkalmazásjelszó",
+  SMTP_HOST: "SMTP szerver (opcionális)", SMTP_PORT: "SMTP port (opcionális)", MAIL_FROM: "Feladó (opcionális)",
+  OMDB_API_KEY: "OMDb kulcs (opcionális)", ANTHROPIC_API_KEY: "Anthropic kulcs (opcionális)",
+  TELEGRAM_BOT_TOKEN: "Telegram bot token (opc.)", TELEGRAM_CHAT_ID: "Telegram chat ID (opc.)",
+};
+const MODES = { send: "Küldés", preview: "Előnézet", test: "Teszt" };
+let pw = "";
+try { pw = sessionStorage.getItem("rn-admin") || ""; } catch {}
+let state = null;
+
+function toast(msg, ms = 3500) {
+  const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = "none"), ms);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch("/api/" + path, {
+    ...opts,
+    headers: { Authorization: "Bearer " + pw, ...(opts.body ? { "Content-Type": "application/json" } : {}) },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) { logout(); throw new Error(data.error || "Hibás jelszó"); }
+  if (!res.ok) throw new Error(data.error || "Hiba: " + res.status);
+  return data;
+}
+
+function logout() {
+  try { sessionStorage.removeItem("rn-admin"); } catch {}
+  $("#app").classList.add("hidden"); $("#login").classList.remove("hidden");
+}
+
+function fmt(iso) {
+  return new Date(iso).toLocaleString("hu-HU", { timeZone: "Europe/Budapest", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function runMode(r) {
+  const m = /\[(send|preview|test)\]/.exec(r.title || "");
+  return m ? MODES[m[1]] : (r.event === "workflow_dispatch" ? "Kézi" : r.event);
+}
+
+function runStatus(r) {
+  if (r.status !== "completed") return '<span class="warn">fut…</span>';
+  return r.conclusion === "success" ? '<span class="ok">sikeres</span>' : `<span class="bad">${r.conclusion || "hiba"}</span>`;
+}
+
+function esc(s) { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+function render(s) {
+  state = s;
+  $("#nextRun").textContent = s.nextRun;
+  $("#tzInfo").textContent = `Budapest, most ${s.localNow}`;
+  if (s.lastTrigger) {
+    $("#lastTrigger").textContent = fmt(s.lastTrigger.at);
+    $("#lastTriggerInfo").innerHTML = `${esc(MODES[s.lastTrigger.mode] || s.lastTrigger.mode)} · ${esc(s.lastTrigger.by)} · ` +
+      (s.lastTrigger.ok ? '<span class="ok">elindítva</span>' : `<span class="bad">${esc(s.lastTrigger.error || "hiba")}</span>`);
+  }
+  const gh = s.github;
+  $("#ghStatus").innerHTML = gh.connected ? (gh.error ? '<span class="bad">hiba</span>' : '<span class="ok">összekötve</span>') : '<span class="warn">nincs token</span>';
+  $("#ghInfo").textContent = gh.error || (gh.repo ? `${gh.repo} · ${gh.ref}` : "Add meg lent a GitHub tokent.");
+  $("#ghTokenState").textContent = gh.connected ? "beállítva" : "nincs";
+  $("#missing").textContent = gh.missing && gh.missing.length ? "Hiányzó kötelező kulcs(ok): " + gh.missing.map((k) => LABELS[k] || "Címzettek (MAIL_TO)").join(", ") : "";
+
+  const ul = $("#recipients"); ul.innerHTML = "";
+  s.settings.recipients.forEach((e) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span>${esc(e)}</span>`;
+    const b = document.createElement("button"); b.textContent = "Törlés"; b.setAttribute("aria-label", "Törlés: " + e);
+    b.onclick = () => saveSettings({ recipients: s.settings.recipients.filter((x) => x !== e) });
+    li.appendChild(b); ul.appendChild(li);
+  });
+  if (!s.settings.recipients.length) ul.innerHTML = '<li class="muted">Nincs címzett.</li>';
+  if (document.activeElement !== $("#sendTime")) $("#sendTime").value = s.settings.sendTime;
+  $("#enabled").checked = s.settings.enabled;
+
+  const tb = $("#runs");
+  tb.innerHTML = s.runs.length ? s.runs.map((r) =>
+    `<tr><td>${fmt(r.created_at)}</td><td>${esc(runMode(r))}</td><td>${runStatus(r)}</td><td><a href="${esc(r.url)}" target="_blank" rel="noopener">napló</a></td></tr>`).join("")
+    : '<tr><td colspan="4" class="muted">Még nincs futás.</td></tr>';
+
+  const box = $("#secretRows");
+  if (!box.dataset.built) {
+    box.dataset.built = "1";
+    s.writableSecrets.forEach((name) => {
+      const row = document.createElement("div"); row.className = "secret-row";
+      row.innerHTML = `<b>${esc(LABELS[name] || name)}</b><input type="password" autocomplete="off" placeholder="${name}"><span class="muted" data-state="${name}"></span><button>Mentés</button>`;
+      const input = row.querySelector("input");
+      row.querySelector("button").onclick = () => busy(row.querySelector("button"), async () => {
+        if (!input.value.trim()) return toast("Adj meg értéket.");
+        render((await api("secret", { method: "PUT", body: JSON.stringify({ name, value: input.value }) })).state);
+        input.value = ""; toast("Elmentve: " + (LABELS[name] || name));
+      });
+      box.appendChild(row);
+    });
+  }
+  s.writableSecrets.forEach((name) => {
+    const el = box.querySelector(`[data-state="${name}"]`);
+    if (el) { const has = s.github.secrets.includes(name); el.textContent = has ? "beállítva" : "nincs"; el.className = has ? "ok" : "muted"; }
+  });
+}
+
+async function busy(btn, fn) {
+  btn.disabled = true;
+  try { await fn(); } catch (e) { toast(e.message, 6000); } finally { btn.disabled = false; }
+}
+
+async function load() { render(await api("state")); }
+
+async function saveSettings(patch) {
+  const s = { ...state.settings, ...patch };
+  const r = await api("settings", { method: "PUT", body: JSON.stringify(s) }).catch((e) => { toast(e.message, 6000); return null; });
+  if (r) { render(r.state); toast(r.warning || "Elmentve."); }
+}
+
+$("#loginForm").onsubmit = async (ev) => {
+  ev.preventDefault(); pw = $("#pw").value;
+  try {
+    await load();
+    try { sessionStorage.setItem("rn-admin", pw); } catch {}
+    $("#login").classList.add("hidden"); $("#app").classList.remove("hidden"); $("#loginErr").textContent = "";
+  } catch (e) { $("#loginErr").textContent = e.message; }
+};
+
+$("#addForm").onsubmit = (ev) => {
+  ev.preventDefault();
+  const v = $("#newEmail").value.trim().toLowerCase();
+  if (!v) return;
+  saveSettings({ recipients: [...state.settings.recipients, v] }).then(() => ($("#newEmail").value = ""));
+};
+
+$("#saveSchedule").onclick = (ev) => busy(ev.target, () => saveSettings({ sendTime: $("#sendTime").value, enabled: $("#enabled").checked }));
+
+$("#saveGh").onclick = (ev) => busy(ev.target, async () => {
+  const v = $("#ghToken").value.trim(); if (!v) return toast("Add meg a tokent.");
+  const r = await api("github-token", { method: "PUT", body: JSON.stringify({ token: v }) });
+  $("#ghToken").value = ""; render(r.state); toast(r.warning || "GitHub token elmentve, összekötve.");
+});
+
+document.querySelectorAll("[data-sync]").forEach((b) => (b.onclick = () => busy(b, async () => {
+  const mode = b.dataset.sync;
+  render((await api("sync", { method: "POST", body: JSON.stringify({ mode }) })).state);
+  toast(mode === "preview" ? "Gyűjtés elindítva (nem küld)." : "Elindítva – a levél 1–3 percen belül érkezik.");
+  setTimeout(() => load().catch(() => {}), 8000);
+})));
+
+$("#refresh").onclick = (ev) => busy(ev.target, load);
+
+// Netlify csapat-belépés esetén jelszó nélkül is beenged; különben a jelszómezőt mutatjuk.
+$("#login").classList.add("hidden");
+load().then(() => { $("#app").classList.remove("hidden"); }).catch(() => logout());
+setInterval(() => { if (!$("#app").classList.contains("hidden")) load().catch(() => {}); }, 30000);
+</script>
+</body>
+</html>
