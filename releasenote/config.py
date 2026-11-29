@@ -35,4 +35,6 @@ def load_config(path: str | Path = "config.yaml") -> dict[str, Any]:
                 cfg[k].update(v)
             elif v is not None:
                 cfg[k] = v
+    # Biztonsági háló: a YAML a csupasz NO-t False-nak olvassa (Norvégia), ezt visszaalakítjuk.
+    cfg["release_regions"] = ["NO" if r is False else str(r).upper() for r in cfg["release_regions"]]
     return cfg

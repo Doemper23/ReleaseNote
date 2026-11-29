@@ -11,6 +11,7 @@ from . import quality
 from .models import NewsItem
 
 log = logging.getLogger(__name__)
+UA = "Mozilla/5.0 (compatible; ReleaseNote/0.3; +https://github.com/Doemper23/ReleaseNote)"
 
 
 def fetch_news(cfg: dict[str, Any], max_per_feed: int = 6) -> list[NewsItem]:
@@ -19,7 +20,7 @@ def fetch_news(cfg: dict[str, Any], max_per_feed: int = 6) -> list[NewsItem]:
     out: list[NewsItem] = []
     for feed in cfg.get("rss_feeds") or []:
         try:
-            parsed = feedparser.parse(feed["url"], agent="ReleaseNote/0.1")
+            parsed = feedparser.parse(feed["url"], agent=UA)
         except Exception as e:  # feedparser ritkán dob, de hálózati hiba előfordulhat
             log.warning("RSS hiba (%s): %s", feed.get("name"), e)
             continue
@@ -35,4 +36,6 @@ def fetch_news(cfg: dict[str, Any], max_per_feed: int = 6) -> list[NewsItem]:
             n += 1
             if n >= max_per_feed:
                 break
+        log.info("Hírforrás %-28s HTTP %s · %3d tétel · %d bekerült%s", feed.get("name"), parsed.get("status", "?"),
+                 len(parsed.entries), n, f" · HIBA: {parsed.get('bozo_exception')}" if parsed.get("bozo") and not parsed.entries else "")
     return out

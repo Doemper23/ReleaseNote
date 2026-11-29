@@ -83,3 +83,15 @@ def test_render_html_sections():
 def test_bayes_pulls_low_vote_counts_to_mean():
     assert abs(scoring.bayes(10, 1) - 6.57) < 0.01
     assert scoring.bayes(8, 5000) > 7.9
+
+
+def test_norway_not_false_and_tmdb_key_detection(monkeypatch):
+    cfg = load_config("config.yaml")
+    assert "NO" in cfg["release_regions"] and False not in cfg["release_regions"]
+    from releasenote.tmdb import TMDB
+    monkeypatch.delenv("TMDB_READ_TOKEN", raising=False)
+    monkeypatch.delenv("TMDB_API_KEY", raising=False)
+    v3 = TMDB(token="0123456789abcdef0123456789abcdef")
+    assert v3.api_key and not v3.token and "Authorization" not in v3.s.headers
+    v4 = TMDB(token="eyJhbGciOiJIUzI1NiJ9.payload.sig")
+    assert v4.token and v4.s.headers["Authorization"].startswith("Bearer ")

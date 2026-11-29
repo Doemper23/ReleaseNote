@@ -21,6 +21,7 @@ import feedparser
 from .models import PhysicalItem
 
 log = logging.getLogger(__name__)
+UA = "Mozilla/5.0 (compatible; ReleaseNote/0.3; +https://github.com/Doemper23/ReleaseNote)"
 
 _4K = re.compile(r"\b(4K|UHD|Ultra[\s-]?HD|2160p)\b", re.I)
 _STEEL = re.compile(r"steel\s?book", re.I)
@@ -117,14 +118,18 @@ def fetch_physical(cfg: dict[str, Any]) -> list[PhysicalItem]:
     items: list[PhysicalItem] = []
     for feed in pcfg.get("feeds") or []:
         try:
-            parsed = feedparser.parse(feed["url"], agent="ReleaseNote/0.2")
+            parsed = feedparser.parse(feed["url"], agent=UA)
         except Exception as e:
             log.warning("Physical RSS hiba (%s): %s", feed.get("name"), e)
             continue
         if parsed.get("bozo") and not parsed.entries:
-            log.warning("Physical RSS nem olvasható (%s): %s", feed.get("name"), parsed.get("bozo_exception"))
+            log.warning("Physical forrás %-24s HTTP %s · nem olvasható: %s", feed.get("name"), parsed.get("status", "?"),
+                        parsed.get("bozo_exception"))
             continue
-        items += parse_entries(parsed.entries, feed.get("name", ""), feed.get("region", ""), cutoff)
+        got = parse_entries(parsed.entries, feed.get("name", ""), feed.get("region", ""), cutoff)
+        log.info("Physical forrás %-24s HTTP %s · %3d tétel · %d releváns", feed.get("name"), parsed.get("status", "?"),
+                 len(parsed.entries), len(got))
+        items += got
     if pcfg.get("eu_only"):
         items = [i for i in items if i.eu_status == "eu"]
     uniq: dict[str, PhysicalItem] = {}

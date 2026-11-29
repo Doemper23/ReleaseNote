@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from datetime import date, timedelta
 from typing import Any, Iterable
 
@@ -21,21 +22,35 @@ API = "https://api.themoviedb.org/3"
 IMG = "https://image.tmdb.org/t/p"
 
 
+class TMDBAuthError(RuntimeError):
+    pass
+
+
 class TMDB:
+    """A TMDB kétféle kulcsot ad: v4 "API Read Access Token" (hosszú, eyJ…-vel kezdődő JWT)
+    és v3 "API Key" (32 hexa karakter). Bármelyiket elfogadjuk bármelyik változóban."""
+
     def __init__(self, token: str | None = None, api_key: str | None = None, session: requests.Session | None = None):
-        self.token = token or os.environ.get("TMDB_READ_TOKEN")
-        self.api_key = api_key or os.environ.get("TMDB_API_KEY")
-        if not (self.token or self.api_key):
+        cands = [x.strip() for x in (token, api_key, os.environ.get("TMDB_READ_TOKEN"), os.environ.get("TMDB_API_KEY")) if x and x.strip()]
+        if not cands:
             raise RuntimeError("Hiányzik a TMDB_READ_TOKEN vagy TMDB_API_KEY környezeti változó.")
+        key = cands[0]
+        self.token = key if not re.fullmatch(r"[0-9a-fA-F]{32}", key) else None
+        self.api_key = key if self.token is None else None
         self.s = session or requests.Session()
         if self.token:
             self.s.headers["Authorization"] = f"Bearer {self.token}"
         self.s.headers["Accept"] = "application/json"
 
     def get(self, path: str, **params: Any) -> dict[str, Any]:
-        if self.api_key and not self.token:
+        if self.api_key:
             params["api_key"] = self.api_key
         r = self.s.get(f"{API}{path}", params=params, timeout=30)
+        if r.status_code == 401:
+            kind = "v4 read token" if self.token else "v3 API key"
+            raise TMDBAuthError(
+                f"A TMDB elutasította a kulcsot (401, {kind} formátumként használva). Ellenőrizd a TMDB "
+                "read tokent az admin felületen: themoviedb.org → Settings → API → 'API Read Access Token'.")
         r.raise_for_status()
         return r.json()
 
@@ -98,6 +113,7 @@ class Collector:
         intl_min = float(self.cfg["min_popularity_international"])
         main_min = float(self.cfg["min_popularity"])
         candidates: dict[int, float] = {}
+        failures = 0
         for region in self.cfg["release_regions"]:
             params = {
                 "region": region,
@@ -116,7 +132,11 @@ class Collector:
                     if m.get("popularity", 0) >= limit:
                         candidates[m["id"]] = max(candidates.get(m["id"], 0), m.get("popularity", 0))
             except requests.RequestException as e:
+                failures += 1
                 log.warning("Discover hiba (%s): %s", region, e)
+        if failures and failures == len(self.cfg["release_regions"]):
+            raise RuntimeError("A TMDB egyik régióra sem válaszolt – a gyűjtés sikertelen.")
+        log.info("TMDB: %d jelölt film %d régióból.", len(candidates), len(self.cfg["release_regions"]))
         out: list[Release] = []
         for tmdb_id in candidates:
             try:

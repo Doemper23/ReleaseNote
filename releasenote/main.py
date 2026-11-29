@@ -66,9 +66,17 @@ def run(argv: list[str] | None = None) -> int:
     today = date.fromisoformat(args.date) if args.date else date.today()
     seen = SeenStore(args.state)
 
-    items = build(collect(Collector(TMDB(), cfg, today), cfg), cfg, None if args.ignore_seen else seen)
+    # A hír- és fizikai forrásokat előbb gyűjtjük, így a napló akkor is mutatja az állapotukat,
+    # ha a TMDB hibázik.
     news_items = news.fetch_news(cfg)
     phys = [p for p in physical.fetch_physical(cfg) if args.ignore_seen or p.key not in seen]
+    try:
+        items = build(collect(Collector(TMDB(), cfg, today), cfg), cfg, None if args.ignore_seen else seen)
+    except RuntimeError as e:
+        # Hitelesítési / teljes TMDB-kiesés: ne menjen ki üres levél, a futás legyen piros.
+        log.error("%s", e)
+        return 1
+
     log.info("%d film, %d hír, %d fizikai kiadás.", len(items), len(news_items), len(phys))
 
     if not items and not phys and not cfg["send_when_empty"]:
