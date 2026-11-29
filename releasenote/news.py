@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 UA = "Mozilla/5.0 (compatible; ReleaseNote/0.3; +https://github.com/Doemper23/ReleaseNote)"
 
 
-def fetch_news(cfg: dict[str, Any], max_per_feed: int = 6) -> list[NewsItem]:
+def fetch_news(cfg: dict[str, Any], max_per_feed: int = 3, max_total: int = 15) -> list[NewsItem]:
     q = cfg["quality"]
     cutoff = datetime.now(timezone.utc) - timedelta(days=int(cfg["lookback_days"]))
     out: list[NewsItem] = []
@@ -38,4 +38,4 @@ def fetch_news(cfg: dict[str, Any], max_per_feed: int = 6) -> list[NewsItem]:
                 break
         log.info("Hírforrás %-28s HTTP %s · %3d tétel · %d bekerült%s", feed.get("name"), parsed.get("status", "?"),
                  len(parsed.entries), n, f" · HIBA: {parsed.get('bozo_exception')}" if parsed.get("bozo") and not parsed.entries else "")
-    return out
+    return out[:max_total]

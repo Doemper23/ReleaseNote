@@ -38,14 +38,12 @@ quality:
 # Nem elérhető feed csak figyelmeztetést ír a naplóba, a futás nem áll le.
 # A napló minden forrásnál kiírja a HTTP-státuszt és a tételszámot ("Hírforrás …" sorok),
 # így látszik, melyik működik. Nem működő forrás csak figyelmeztetést ad.
+# 2026-11-29-i éles próba: kipróbálva, de nem működik (403/404/nem RSS) – Asian Movie Pulse, HanCinema,
+# ScreenAnarchy, Cineuropa, The Digital Bits, bluray-disc.de, DVDCompare.
 rss_feeds:
   # Ázsia
-  - {name: "Asian Movie Pulse", url: "https://asianmoviepulse.com/feed/"}
   - {name: "Eastern Kicks", url: "https://www.easternkicks.com/feed"}
-  - {name: "HanCinema (Korea)", url: "https://www.hancinema.net/rss/news.xml"}
-  - {name: "ScreenAnarchy", url: "https://screenanarchy.com/blog/atom.xml"}
   # Európa
-  - {name: "Cineuropa", url: "https://cineuropa.org/en/rss/"}
   - {name: "Film New Europe", url: "https://www.filmneweurope.com/?format=feed&type=rss"}
   # Nemzetközi / streaming
   - {name: "Variety – Film", url: "https://variety.com/v/film/feed/"}
@@ -65,9 +63,6 @@ physical:
     - {name: "Film Stories – UK 4K/Blu-ray", url: "https://filmstories.co.uk/tag/4k-ultra-hd-blu-ray/feed/", region: "UK"}
     - {name: "Blu-ray.com – hírek", url: "https://www.blu-ray.com/rss/newsfeed.xml", region: ""}
     - {name: "HD Report", url: "https://hd-report.com/feed/", region: "US"}
-    - {name: "The Digital Bits", url: "https://thedigitalbits.com/?format=feed&type=rss", region: "US"}
-    - {name: "Bluray-Disc.de (DE)", url: "https://bluray-disc.de/rss/news", region: "EU"}
-    - {name: "Rewind DVDCompare", url: "https://www.dvdcompare.net/rss.php", region: ""}
 
 # Ha egy nap nincs új megjelenés, küldjünk-e "üres" levelet
 send_when_empty: false

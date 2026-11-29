@@ -77,7 +77,11 @@ def run(argv: list[str] | None = None) -> int:
         log.error("%s", e)
         return 1
 
-    log.info("%d film, %d hír, %d fizikai kiadás.", len(items), len(news_items), len(phys))
+    by_origin: dict[str, int] = {}
+    for r in items:
+        by_origin[r.origin] = by_origin.get(r.origin, 0) + 1
+    log.info("%d film (%s), %d hír, %d fizikai kiadás.", len(items),
+             ", ".join(f"{k}: {v}" for k, v in sorted(by_origin.items())) or "–", len(news_items), len(phys))
 
     if not items and not phys and not cfg["send_when_empty"]:
         log.info("Nincs új megjelenés – nem küldünk értesítést.")
