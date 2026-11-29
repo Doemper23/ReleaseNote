@@ -13,6 +13,7 @@ from typing import Any, Iterable
 import requests
 
 from . import quality
+from . import platforms as platforms_mod
 from . import regions as regions_mod
 from .models import Release
 
@@ -98,15 +99,6 @@ class Collector:
             if page >= data.get("total_pages", 1):
                 break
 
-    def _overview(self, kind: str, tmdb_id: int, details: dict[str, Any]) -> str:
-        ov = (details.get("overview") or "").strip()
-        if ov or self.cfg["language"].startswith("en"):
-            return ov
-        try:
-            return (self.c.get(f"/{kind}/{tmdb_id}", language="en-US").get("overview") or "").strip()
-        except requests.RequestException:
-            return ""
-
     # ---------- filmek ----------
     def movies(self) -> list[Release]:
         """Digitális (VOD) filmpremierek az összes figyelt régióból (USA, Európa, Ázsia)."""
@@ -149,62 +141,78 @@ class Collector:
         return out
 
     def _movie(self, tmdb_id: int) -> Release | None:
+        """Egy film részletei. Csak akkor adjuk vissza, ha
+
+        1. a LEGKORÁBBI digitális (type 4) megjelenése a világon – bármely országban – az időablakba esik,
+           vagyis ez az első alkalom, hogy online elérhető, és
+        2. ebben az (első) országban egy nagy nemzetközi platformon (Netflix, Apple TV, Prime Video, Max,
+           SkyShowtime, Paramount+ …) nézhető/bérelhető/megvásárolható.
+        """
         d = self.c.get(
             f"/movie/{tmdb_id}",
             language=self.cfg["language"],
-            append_to_response="release_dates,watch/providers,credits,external_ids,videos",
+            append_to_response="release_dates,watch/providers,credits,external_ids,videos,translations",
         )
-        regions = set(self.cfg["release_regions"])
+        orig = d.get("original_title") or d.get("title") or str(tmdb_id)
         lo, hi = self.start.isoformat(), self.today.isoformat()
-        types: set[int] = set()
-        digital: list[tuple[str, str]] = []  # (dátum, ország) az időablakban
+
+        digital: list[tuple[str, str]] = []  # (dátum, ország) – az ÖSSZES országból
         for rr in d.get("release_dates", {}).get("results", []):
-            cc = rr.get("iso_3166_1")
-            if cc not in regions:
-                continue
             for x in rr.get("release_dates", []):
-                t = int(x.get("type", 0))
-                types.add(t)
                 day = (x.get("release_date") or "")[:10]
-                if t == quality.TMDB_DIGITAL and lo <= day <= hi:
-                    digital.append((day, cc))
-        provs, link = _providers(d.get("watch/providers", {}), self.cfg["watch_region"])
-        if not quality.release_types_ok(types, bool(provs.get("flatrate"))):
-            log.info("Kizárva (nincs hivatalos digitális forrás): %s", d.get("title"))
-            return None
+                if int(x.get("type", 0)) == quality.TMDB_DIGITAL and day:
+                    digital.append((day, rr.get("iso_3166_1", "")))
         if not digital:
+            log.info("Kizárva (nincs digitális megjelenés): %s", orig)
             return None
-        digital.sort()
-        digital_date = digital[0][0]
-        digital_regions = sorted({cc for day, cc in digital})
+        first_date = min(day for day, _ in digital)
+        if not (lo <= first_date <= hi):
+            log.info("Kizárva (először %s-én lett online elérhető, nem friss): %s", first_date, orig)
+            return None
+        first_countries = sorted({cc for day, cc in digital if day == first_date and cc})
+
+        prov_results = d.get("watch/providers", {}).get("results", {})
+        majors = platforms_mod.collect(prov_results, first_countries, self.cfg["platforms"])
+        if not majors:
+            log.info("Kizárva (nincs nagy nemzetközi platform %s-ben): %s", "/".join(first_countries), orig)
+            return None
+
+        hu_provs, hu_link = _providers(d.get("watch/providers", {}), self.cfg["watch_region"])
+        link = hu_link or next((prov_results[c].get("link") for c in first_countries if c in prov_results), None)
+
+        tr = {t.get("iso_639_1"): (t.get("data") or {}) for t in d.get("translations", {}).get("translations", [])}
+        overview = (d.get("overview") or "").strip() or (tr.get("en", {}).get("overview") or "").strip()
+
         countries = [c.get("iso_3166_1") for c in d.get("production_countries", []) if c.get("iso_3166_1")]
         lang = d.get("original_language", "")
         credits = d.get("credits", {})
         return Release(
             kind="movie",
             tmdb_id=tmdb_id,
-            title=d.get("title") or d.get("original_title", ""),
-            original_title=d.get("original_title", ""),
+            original_title=orig,
+            hu_title=(tr.get("hu", {}).get("title") or "").strip(),
+            en_title=(tr.get("en", {}).get("title") or "").strip(),
             year=_year(d.get("release_date")),
-            release_date=digital_date,
-            release_label="Digitális (VOD) premier",
-            release_regions=digital_regions,
+            release_date=first_date,
+            release_label="Első digitális megjelenés",
+            release_regions=first_countries,
             original_language=lang,
             countries=countries,
             origin=regions_mod.origin_group(lang, countries),
-            overview=self._overview("movie", tmdb_id, d),
-            poster_url=img(d.get("poster_path")),
+            platforms=majors,
+            overview=overview,
+            poster_url=img(d.get("poster_path"), "w500"),
             backdrop_url=img(d.get("backdrop_path"), "w780"),
             genres=[g["name"] for g in d.get("genres", [])],
             runtime=d.get("runtime") or None,
             directors=[c["name"] for c in credits.get("crew", []) if c.get("job") == "Director"][:2],
             cast=[c["name"] for c in credits.get("cast", [])[:4]],
-            providers=provs,
+            providers=hu_provs,
             providers_link=link,
             tmdb_vote=float(d.get("vote_average") or 0),
             tmdb_votes=int(d.get("vote_count") or 0),
             popularity=float(d.get("popularity") or 0),
             imdb_id=(d.get("external_ids") or {}).get("imdb_id") or d.get("imdb_id"),
             trailer_url=_trailer(d.get("videos")),
-            quality=quality.quality_label("movie", provs),
+            quality=quality.quality_label("movie", majors),
         )

@@ -53,3 +53,24 @@ def origin_group(lang: str, countries: list[str]) -> str:
 
 def lang_hu(code: str) -> str:
     return LANG_HU.get(code, code)
+
+
+COUNTRY_HU = {
+    "US": "USA", "GB": "Egyesült Királyság", "DE": "Németország", "FR": "Franciaország", "IT": "Olaszország",
+    "ES": "Spanyolország", "NL": "Hollandia", "SE": "Svédország", "DK": "Dánia", "NO": "Norvégia",
+    "FI": "Finnország", "PL": "Lengyelország", "CZ": "Csehország", "HU": "Magyarország", "KR": "Dél-Korea",
+    "JP": "Japán", "CN": "Kína", "HK": "Hongkong", "TW": "Tajvan", "IN": "India", "TH": "Thaiföld",
+    "CA": "Kanada", "AU": "Ausztrália", "IE": "Írország", "BE": "Belgium", "AT": "Ausztria", "CH": "Svájc",
+    "PT": "Portugália", "GR": "Görögország", "TR": "Törökország", "RU": "Oroszország", "UA": "Ukrajna",
+    "MX": "Mexikó", "BR": "Brazília", "AR": "Argentína", "ID": "Indonézia", "VN": "Vietnám",
+    "PH": "Fülöp-szigetek", "MY": "Malajzia", "SG": "Szingapúr", "IL": "Izrael", "IR": "Irán",
+    "ZA": "Dél-afrikai Köztársaság", "NZ": "Új-Zéland", "RO": "Románia", "BG": "Bulgária", "HR": "Horvátország",
+    "RS": "Szerbia", "SK": "Szlovákia", "SI": "Szlovénia", "EE": "Észtország", "LV": "Lettország",
+    "LT": "Litvánia", "IS": "Izland", "LU": "Luxemburg", "EG": "Egyiptom", "SA": "Szaúd-Arábia",
+    "AE": "Egyesült Arab Emírségek", "CL": "Chile", "CO": "Kolumbia", "PE": "Peru", "NG": "Nigéria",
+    "LB": "Libanon", "PK": "Pakisztán", "BD": "Banglades", "KZ": "Kazahsztán", "GE": "Grúzia",
+}
+
+
+def country_hu(code: str) -> str:
+    return COUNTRY_HU.get(code, code)

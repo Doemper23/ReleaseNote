@@ -10,7 +10,6 @@ class Release:
 
     kind: str                      # mindig "movie" (sorozatokat nem figyelünk)
     tmdb_id: int
-    title: str
     original_title: str
     year: Optional[int]
     release_date: str              # ISO dátum (digitális / streaming premier)
@@ -19,6 +18,13 @@ class Release:
     original_language: str = ""
     countries: list[str] = field(default_factory=list)
     origin: str = "english"        # english | europe | asia | other
+    hu_title: str = ""             # magyar cím (TMDB fordítás), ha van
+    en_title: str = ""             # angol cím (TMDB fordítás), ha van
+    platforms: dict[str, list[str]] = field(default_factory=dict)  # nagy platform -> [flatrate/rent/buy…]
+    letterboxd: Optional[float] = None      # 0–5
+    rt_audience: Optional[int] = None       # 0–100
+    rating_bars: list[dict] = field(default_factory=list)
+    score_sources: int = 0
     overview: str = ""
     poster_url: Optional[str] = None
     backdrop_url: Optional[str] = None
@@ -45,6 +51,26 @@ class Release:
     @property
     def key(self) -> str:
         return f"{self.kind}:{self.tmdb_id}"
+
+    @property
+    def title(self) -> str:
+        """Elsődleges cím: az eredeti cím."""
+        return self.original_title
+
+    @property
+    def subtitle(self) -> tuple[str, str]:
+        """Második sor: magyar cím; ha nincs, az angol (ha az eredeti nem angol). -> (szöveg, "hu"|"en"|"")"""
+        orig = self.original_title.strip().casefold()
+        if self.hu_title.strip() and self.hu_title.strip().casefold() != orig:
+            return self.hu_title.strip(), "hu"
+        if self.original_language != "en" and self.en_title.strip() and self.en_title.strip().casefold() != orig:
+            return self.en_title.strip(), "en"
+        return "", ""
+
+    @property
+    def display_title(self) -> str:
+        """Szöveges összefoglalókhoz (tárgy, vezércikk): magyar cím, különben eredeti."""
+        return self.hu_title.strip() or self.original_title
 
     @property
     def tmdb_url(self) -> str:

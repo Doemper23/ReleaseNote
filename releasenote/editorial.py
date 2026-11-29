@@ -25,7 +25,7 @@ def _payload(items: list[Release]) -> str:
     rows = []
     for r in items[:12]:
         rows.append({
-            "cím": r.title, "eredeti_nyelv": r.original_language, "származás": r.origin,
+            "cím": r.display_title, "eredeti_cím": r.original_title, "eredeti_nyelv": r.original_language, "származás": r.origin,
             "megjelenés": r.release_label, "dátum": r.release_date, "műfaj": r.genres,
             "pontszám": r.score, "verdikt": r.verdict, "imdb": r.imdb_rating,
             "rt": r.rotten_tomatoes, "metacritic": r.metacritic,
@@ -44,8 +44,8 @@ def template_lead(items: list[Release], physical_count: int = 0) -> str:
     intl = sum(1 for r in items if r.origin in ("europe", "asia", "other"))
     lead = f"{len(items)} film érkezett digitálisan (VOD)"
     lead += f", ebből {intl} európai, ázsiai vagy más nem angol nyelvű." if intl else "."
-    lead += f" A nap legerősebb címe a(z) {top.title} ({top.score}/10, {top.verdict.lower()})."
-    others = [r.title for r in items[1:3] if r.verdict_level >= 2]
+    lead += f" A nap legerősebb címe a(z) {top.display_title} ({top.score}/10, {top.verdict.lower()})."
+    others = [r.display_title for r in items[1:3] if r.verdict_level >= 2]
     if others:
         lead += " Érdemes figyelni még: " + ", ".join(others) + "."
     if physical_count:

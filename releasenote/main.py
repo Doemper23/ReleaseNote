@@ -8,7 +8,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import editorial, news, notify, physical, render, scoring
+from . import editorial, news, notify, physical, ratings, render, scoring
 from .config import load_config
 from .models import Release
 from .state import SeenStore
@@ -28,11 +28,16 @@ def build(items: list[Release], cfg: dict, seen: SeenStore | None) -> list[Relea
             continue
         uniq.setdefault(r.key, r)
     out = list(uniq.values())
-    use_omdb = bool(os.environ.get("OMDB_API_KEY"))
+    client = ratings.RatingsClient()
     for r in out:
-        if use_omdb:
-            scoring.enrich_omdb(r)
-        scoring.score(r)
+        client.enrich(r)
+        scoring.score(r, cfg.get("verdicts"))
+    if client.active and out:
+        st = client.stats
+        log.info("Külső pontszámok (%d filmből): IMDb %d · Letterboxd %d · RT kritikus %d · RT közönség %d · Metacritic %d",
+                 st["films"], st["imdb"], st["letterboxd"], st["rt"], st["rt_audience"], st["metacritic"])
+    elif not client.active:
+        log.warning("Nincs MDBLIST_API_KEY / OMDB_API_KEY – a Letterboxd és Rotten Tomatoes pontszámok kimaradnak.")
     out = [r for r in out if r.score >= float(cfg["min_score_to_include"])]
     per_origin: dict[str, int] = {}
     limited: list[Release] = []
@@ -89,10 +94,10 @@ def run(argv: list[str] | None = None) -> int:
 
     lead = editorial.write_lead(items, cfg, [p.title for p in phys])
     html = render.render_html(items, lead, news_items, cfg, today, physical=phys,
-                              omdb=bool(os.environ.get("OMDB_API_KEY")))
+                              omdb=bool(os.environ.get("MDBLIST_API_KEY") or os.environ.get("OMDB_API_KEY")))
     text = render.render_text(items, lead, today, physical=phys)
     subject = ("[TESZT] " if args.test else "") + f"ReleaseNote {today.isoformat()} – {len(items)} új VOD-film" + (
-        f", élen: {items[0].title}" if items else "") + (f" · {len(phys)} fizikai kiadás" if phys else "")
+        f", élen: {items[0].display_title}" if items else "") + (f" · {len(phys)} fizikai kiadás" if phys else "")
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

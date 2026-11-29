@@ -11,7 +11,7 @@ import { cleanRecipients } from "../../lib/validate.mts";
 // Az admin felületről beállítható GitHub Actions secretek (csak írhatók, sosem olvashatók vissza).
 const WRITABLE_SECRETS = [
   "TMDB_READ_TOKEN", "SMTP_USER", "SMTP_PASSWORD", "SMTP_HOST", "SMTP_PORT", "MAIL_FROM",
-  "OMDB_API_KEY", "ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
+  "MDBLIST_API_KEY", "OMDB_API_KEY", "ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
 ];
 const REQUIRED_SECRETS = ["TMDB_READ_TOKEN", "SMTP_USER", "SMTP_PASSWORD", "MAIL_TO"];
 

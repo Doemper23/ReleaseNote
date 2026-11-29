@@ -1,7 +1,9 @@
 # ReleaseNote konfiguráció
 
-# Mely országok digitális (VOD) megjelenési dátumait figyeljük.
+# Mely országok digitális (VOD) megjelenéseit nézzük jelöltként.
 # USA + főbb európai és ázsiai piacok, hogy ne csak az angol nyelvű filmek jöjjenek.
+# FONTOS: a film csak akkor kerül be, ha a világon BÁRHOL a legkorábbi digitális megjelenése is friss
+# (vagyis most lett először online elérhető), és az első országban nagy platformon jelent meg.
 # Idézőjelben! YAML-ben a csupasz NO (Norvégia) logikai "false"-ként olvasódna be.
 release_regions: ["US", "GB", "DE", "FR", "IT", "ES", "NL", "SE", "DK", "NO", "FI", "PL", "CZ", "HU", "KR", "JP", "CN", "HK", "TW", "IN", "TH"]
 
@@ -11,9 +13,38 @@ watch_region: "HU"
 # Az áttekintések nyelve (TMDB). Ha nincs magyar leírás, angolra esik vissza.
 language: hu-HU
 
-# Ennyi napra visszamenőleg nézünk (a TMDB-be néha késve kerül be a dátum).
-# A már elküldött címeket a state/seen.json kiszűri, így nincs duplikáció.
-lookback_days: 3
+# Ennyi napra visszamenőleg számít "friss"-nek az első digitális megjelenés (a TMDB-be néha késve
+# kerül be a dátum). A már elküldött címeket a state/seen.json kiszűri, így nincs duplikáció.
+lookback_days: 5
+
+# Nagy nemzetközi platformok: a film csak akkor kerül be, ha az első megjelenési országban legalább
+# az egyiken elérhető (előfizetéssel, bérlésre vagy megvásárolhatóan). Bővíthető; a TMDB/JustWatch
+# szolgáltatónevét kell megadni ("+" jel is jó: "Paramount+").
+platforms:
+  - Netflix
+  - Amazon Prime Video
+  - Prime Video
+  - Amazon Video
+  - Apple TV          # Apple TV+ és az Apple TV bolt is
+  - Max
+  - HBO Max
+  - SkyShowtime
+  - Paramount Plus
+  - Disney Plus
+  - Hulu
+  - Peacock
+  - MUBI
+  - Google Play Movies
+  - YouTube
+  - Rakuten TV
+  - Sky Store
+  - Canal Plus
+
+# Ajánlás az összesített (10-es skálás) pontszám alapján.
+verdicts:
+  must: 7.5          # ettől: Kötelező
+  recommended: 6.8   # ettől: Ajánlott
+  watchable: 6.0     # ettől: Megnézhető, alatta: Kihagyható
 
 # Csak filmek – sorozatokat nem figyelünk.
 

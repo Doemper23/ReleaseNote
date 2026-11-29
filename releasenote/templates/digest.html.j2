@@ -1,22 +1,38 @@
 {%- macro badge(r) -%}
 {%- set colors = {3: '#1f7a3a', 2: '#2b5fa8', 1: '#8a6d1d', 0: '#7a7a7a', -1: '#5f6b73'} -%}
-<span style="display:inline-block;padding:3px 9px;border-radius:3px;background:{{ colors[r.verdict_level] }};color:#ffffff;font:bold 12px Arial,Helvetica,sans-serif;letter-spacing:.3px;">{{ r.verdict }}</span>
+<span style="display:inline-block;padding:3px 10px;border-radius:3px;background:{{ colors[r.verdict_level] }};color:#ffffff;font:bold 12px Arial,Helvetica,sans-serif;letter-spacing:.3px;">{{ r.verdict }}</span>
 {%- endmacro -%}
-{%- macro ratings(r) -%}
-<span style="font:13px Arial,Helvetica,sans-serif;color:#333;"><b style="font-size:15px;">{{ '%.1f'|format(r.score) }}</b>/10
-{%- if r.imdb_rating %} · IMDb {{ r.imdb_rating }}{% endif %}
-{%- if r.rotten_tomatoes is not none %} · RT {{ r.rotten_tomatoes }}%{% endif %}
-{%- if r.metacritic is not none %} · MC {{ r.metacritic }}{% endif %}
-{%- if r.tmdb_votes %} · TMDB {{ '%.1f'|format(r.tmdb_vote) }} ({{ r.tmdb_votes }} szav.){% endif %}</span>
+{%- macro rating_block(r) -%}
+{%- if r.rating_bars -%}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:10px 0 4px;">
+{%- for b in r.rating_bars %}
+  <tr>
+    <td width="96" style="font:12px Arial,Helvetica,sans-serif;color:#444;padding:3px 8px 3px 0;white-space:nowrap;">{{ b.label }}</td>
+    <td style="padding:3px 0;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#e6e0d3;border-radius:3px;"><tr>
+        <td width="{{ b.pct }}%" height="9" style="background:{{ b.color }};border-radius:3px;font-size:1px;line-height:9px;">&nbsp;</td>
+        <td style="font-size:1px;line-height:9px;">&nbsp;</td>
+      </tr></table>
+    </td>
+    <td width="64" align="right" style="font:bold 12px Arial,Helvetica,sans-serif;color:#222;padding:3px 0 3px 8px;white-space:nowrap;">{{ b.text }}</td>
+  </tr>
+{%- endfor %}
+  <tr><td colspan="3" style="border-top:1px solid #ddd5c6;padding-top:7px;">
+    <span style="font:bold 26px Georgia,'Times New Roman',serif;color:#111;">{{ '%.1f'|format(r.score) }}</span><span style="font:13px Arial,Helvetica,sans-serif;color:#666;">/10</span>
+    &nbsp; {{ badge(r) }}
+    <span style="font:11px Arial,Helvetica,sans-serif;color:#888;">&nbsp; {{ r.score_sources }} forrás átlaga</span>
+  </td></tr>
+</table>
+{%- else -%}
+<div style="margin:8px 0;">{{ badge(r) }} <span style="font:12px Arial,Helvetica,sans-serif;color:#888;">még nincs elég értékelés</span></div>
+{%- endif -%}
 {%- endmacro -%}
-{%- macro where(r) -%}
-{%- set labels = {'flatrate': 'Előfizetéssel', 'free': 'Ingyen', 'ads': 'Reklámokkal', 'rent': 'Bérelhető', 'buy': 'Megvásárolható'} -%}
-{%- if r.providers -%}
-{%- for k, names in r.providers.items() %}<div style="font:13px Arial,Helvetica,sans-serif;color:#333;margin:2px 0;"><b>{{ labels.get(k, k) }}:</b> {{ names[:5]|join(', ') }}</div>{% endfor -%}
-{%- else -%}<div style="font:13px Arial,Helvetica,sans-serif;color:#777;">{{ watch_region }} szolgáltató még nincs listázva.</div>{%- endif -%}
-{%- endmacro -%}
-{%- macro meta(r) -%}
-<div style="font:12px Arial,Helvetica,sans-serif;color:#666;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px;">{{ r.release_label }} · {{ r.release_date }}{% if r.release_regions %} ({{ r.release_regions[:4]|join(', ') }}){% endif %}{% if r.original_language and r.original_language != 'en' %} · {{ lang_hu(r.original_language) }} nyelvű{% endif %}{% if r.genres %} · {{ r.genres[:3]|join(', ') }}{% endif %}{% if r.runtime %} · {{ r.runtime }} perc{% endif %}</div>
+{%- macro hu_where(r) -%}
+{%- set labels = {'flatrate': 'előfizetéssel', 'free': 'ingyen', 'ads': 'reklámmal', 'rent': 'bérlés', 'buy': 'vásárlás'} -%}
+<div style="font:12px Arial,Helvetica,sans-serif;color:#555;margin:2px 0;"><b>Magyarországon:</b>
+{%- if r.providers %}
+{%- for k, names in r.providers.items() %} {{ names[:4]|join(', ') }} ({{ labels.get(k, k) }}){{ ';' if not loop.last }}{% endfor -%}
+{%- else %} még nem nézhető{% endif %}</div>
 {%- endmacro -%}
 {%- macro links(r) -%}
 <div style="font:13px Arial,Helvetica,sans-serif;margin-top:8px;">
@@ -26,12 +42,41 @@
 {%- if r.providers_link %} &nbsp; <a href="{{ r.providers_link }}" style="color:#9b1c1c;">Hol nézhető?</a>{% endif -%}
 </div>
 {%- endmacro -%}
+{%- macro film_card(r, big) -%}
+{%- set pw = 200 if big else 150 -%}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+  <td class="stack" width="{{ pw + 18 }}" valign="top" style="padding-right:18px;">
+    {%- if r.poster_url %}<img class="poster" src="{{ r.poster_url }}" width="{{ pw }}" alt="{{ r.original_title }} plakát" style="display:block;width:{{ pw }}px;max-width:100%;height:auto;border:1px solid #ccc;">{% endif %}
+  </td>
+  <td class="stack" valign="top">
+    <div style="font:bold {{ 28 if big else 23 }}px/1.15 Georgia,'Times New Roman',serif;color:#111;">{{ r.original_title }}{% if r.year %} <span style="font-weight:normal;color:#666;font-size:{{ 20 if big else 17 }}px;">({{ r.year }})</span>{% endif %}</div>
+    {%- set sub = r.subtitle %}
+    {%- if sub[0] %}
+    <div style="font:{{ 17 if big else 15 }}px/1.3 Georgia,'Times New Roman',serif;color:#444;margin-top:3px;">{{ sub[0] }}{% if sub[1] == 'en' %} <span style="font:10px Arial,Helvetica,sans-serif;color:#888;border:1px solid #bbb;border-radius:2px;padding:0 4px;vertical-align:middle;">EN</span>{% endif %}</div>
+    {%- endif %}
+    {%- set facts = facts_line(r) %}
+    {%- if facts %}<div style="font:13px/1.4 Arial,Helvetica,sans-serif;color:#555;margin-top:6px;">{{ facts }}</div>{% endif %}
+    <div style="font:13px/1.4 Arial,Helvetica,sans-serif;color:#222;margin-top:4px;"><b>Digitális megjelenés:</b> {{ date_short_hu(r.release_date) }}{% if r.release_regions %} <span style="color:#777;">({{ r.release_regions[:3]|map('country_hu')|join(', ') }})</span>{% endif %} · <span style="color:#1f5f7a;font-weight:bold;">{{ platform_line(r) }}</span></div>
+    {{ rating_block(r) }}
+    {{ hu_where(r) }}
+  </td>
+</tr></table>
+{%- if r.overview %}<p style="font:{{ 15 if big else 14 }}px/1.5 Georgia,'Times New Roman',serif;color:#222;margin:10px 0 0;">{{ r.overview if big else r.overview|truncate(260) }}</p>{% endif %}
+{%- if big and (r.directors or r.cast) %}<div style="font:12px/1.4 Arial,Helvetica,sans-serif;color:#666;margin-top:6px;">{% if r.directors %}Rendező: {{ r.directors|join(', ') }}{% endif %}{% if r.directors and r.cast %} · {% endif %}{% if r.cast %}Szereplők: {{ r.cast[:4]|join(', ') }}{% endif %}</div>{% endif %}
+{{ links(r) }}
+{%- endmacro -%}
 <!doctype html>
 <html lang="hu">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ReleaseNote – {{ date_hu }}</title>
+<style>
+@media only screen and (max-width:520px){
+  .stack{display:block!important;width:100%!important;padding:0 0 12px 0!important;box-sizing:border-box}
+  .poster{width:58%!important;max-width:240px!important}
+}
+</style>
 </head>
 <body style="margin:0;padding:0;background:#efebe4;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#efebe4;">
@@ -42,7 +87,7 @@
 <tr><td style="padding:22px 24px 10px;text-align:center;border-bottom:3px double #222;">
   <div style="font:bold 40px Georgia,'Times New Roman',serif;color:#111;letter-spacing:1px;">ReleaseNote</div>
   <div style="font:12px Arial,Helvetica,sans-serif;color:#555;text-transform:uppercase;letter-spacing:2px;margin-top:4px;">Napi VOD · digitális filmpremierek</div>
-  <div style="font:12px Arial,Helvetica,sans-serif;color:#555;margin-top:8px;border-top:1px solid #222;padding-top:6px;">{{ date_hu }} &nbsp;·&nbsp; {{ items|length }} film{% if physical %} &nbsp;·&nbsp; {{ physical|length }} fizikai kiadás{% endif %} &nbsp;·&nbsp; csak 1080p+ hivatalos forrás</div>
+  <div style="font:12px Arial,Helvetica,sans-serif;color:#555;margin-top:8px;border-top:1px solid #222;padding-top:6px;">{{ date_hu }} &nbsp;·&nbsp; {{ items|length }} új film{% if physical %} &nbsp;·&nbsp; {{ physical|length }} fizikai kiadás{% endif %} &nbsp;·&nbsp; csak 1080p+ hivatalos forrás</div>
 </td></tr>
 
 <!-- Vezércikk -->
@@ -54,25 +99,9 @@
 </td></tr>
 
 {%- for r in featured %}
-<!-- Címlap: {{ r.title }} -->
-<tr><td style="padding:14px 24px;border-top:1px solid #d9d2c5;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-    <td width="150" valign="top" style="padding-right:14px;">
-      {%- if r.poster_url %}<img src="{{ r.poster_url }}" width="140" alt="{{ r.title }} plakát" style="display:block;width:140px;max-width:100%;height:auto;border:1px solid #ccc;">{% endif %}
-    </td>
-    <td valign="top">
-      {{ meta(r) }}
-      <div style="font:bold 24px/1.2 Georgia,'Times New Roman',serif;color:#111;">{{ r.title }}{% if r.year %} <span style="font-weight:normal;color:#666;">({{ r.year }})</span>{% endif %}</div>
-      {%- if r.original_title and r.original_title != r.title %}<div style="font:italic 13px Georgia,serif;color:#666;">{{ r.original_title }}</div>{% endif %}
-      <div style="margin:8px 0;">{{ badge(r) }} &nbsp; {{ ratings(r) }}</div>
-      {%- if r.directors %}<div style="font:13px Arial,Helvetica,sans-serif;color:#333;"><b>{{ 'Rendező' if r.kind == 'movie' else 'Alkotó' }}:</b> {{ r.directors|join(', ') }}</div>{% endif %}
-      {%- if r.cast %}<div style="font:13px Arial,Helvetica,sans-serif;color:#333;"><b>Szereplők:</b> {{ r.cast[:4]|join(', ') }}</div>{% endif %}
-      <div style="font:12px Arial,Helvetica,sans-serif;color:#1f7a3a;margin:4px 0;">✔ {{ r.quality }}</div>
-      {{ where(r) }}
-    </td>
-  </tr></table>
-  {%- if r.overview %}<p style="font:15px/1.5 Georgia,'Times New Roman',serif;color:#222;margin:10px 0 0;">{{ r.overview }}</p>{% endif %}
-  {{ links(r) }}
+<!-- Címlap: {{ r.original_title }} -->
+<tr><td style="padding:16px 24px;border-top:1px solid #d9d2c5;">
+  {{ film_card(r, true) }}
 </td></tr>
 {%- endfor %}
 
@@ -81,21 +110,8 @@
   <div style="font:bold 18px Georgia,'Times New Roman',serif;color:#111;">{{ group_title }}</div>
 </td></tr>
 {%- for r in rows %}
-<tr><td style="padding:10px 24px;border-top:1px solid #e6e0d4;">
-  <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-    <td width="80" valign="top" style="padding-right:12px;">
-      {%- if r.poster_url %}<img src="{{ r.poster_url }}" width="72" alt="{{ r.title }} plakát" style="display:block;width:72px;height:auto;border:1px solid #ccc;">{% endif %}
-    </td>
-    <td valign="top">
-      {{ meta(r) }}
-      <div style="font:bold 17px Georgia,'Times New Roman',serif;color:#111;">{{ r.title }}{% if r.year %} <span style="font-weight:normal;color:#666;">({{ r.year }})</span>{% endif %}</div>
-      {%- if r.original_title and r.original_title != r.title %}<div style="font:italic 12px Georgia,serif;color:#666;">{{ r.original_title }}</div>{% endif %}
-      <div style="margin:5px 0;">{{ badge(r) }} &nbsp; {{ ratings(r) }}</div>
-      {%- if r.overview %}<div style="font:14px/1.45 Georgia,serif;color:#333;">{{ r.overview|truncate(220) }}</div>{% endif %}
-      {{ where(r) }}
-      {{ links(r) }}
-    </td>
-  </tr></table>
+<tr><td style="padding:12px 24px;border-top:1px solid #e6e0d4;">
+  {{ film_card(r, false) }}
 </td></tr>
 {%- endfor %}
 {%- endfor %}
@@ -133,8 +149,9 @@
 {%- endif %}
 
 <tr><td style="padding:14px 24px;border-top:1px solid #d9d2c5;font:11px/1.5 Arial,Helvetica,sans-serif;color:#777;">
-  Csak filmek. Minőségi szabály: csak hivatalos digitális (WEB) vagy streaming megjelenés kerül be; CAM, TS/Telesync, screener és 1080p alatti forrás kizárva.<br>
-  Pontszám: TMDB (bayesi súlyozás){{ ', IMDb / Rotten Tomatoes / Metacritic (OMDb)' if omdb else '' }} és népszerűség alapján.<br>
+  Csak filmek, és csak olyanok, amelyek az elmúlt napokban <b>először</b> váltak elérhetővé online (digitálisan, nagy nemzetközi platformon).<br>
+  Minőségi szabály: csak hivatalos digitális (WEB) vagy streaming megjelenés kerül be; CAM, TS/Telesync, screener és 1080p alatti forrás kizárva.<br>
+  Összesített pontszám: az elérhető források (TMDB{{ ', IMDb, Letterboxd, Rotten Tomatoes, Metacritic' if omdb else '' }}) egyenlő súlyú átlaga, 10-es skálán; a Rotten Tomatoes kritikusi és közönségpontszáma együtt egy forrásnak számít.<br>
   Adatok: TMDB. This product uses the TMDB API but is not endorsed or certified by TMDB. Szolgáltatói adatok: JustWatch.
 </td></tr>
 

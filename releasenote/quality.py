@@ -57,7 +57,8 @@ def release_types_ok(release_types: set[int], has_streaming_provider: bool) -> b
     return TMDB_DIGITAL in release_types or has_streaming_provider
 
 
-def quality_label(kind: str, providers: dict[str, list[str]]) -> str:
-    if providers.get("flatrate"):
+def quality_label(kind: str, platforms: dict[str, list[str]]) -> str:
+    streaming = any(k in ("flatrate", "free", "ads") for kinds in platforms.values() for k in kinds)
+    if streaming:
         return "Hivatalos streaming · HD/4K (1080p+)"
     return "Hivatalos digitális (WEB) · HD/4K (1080p+)"

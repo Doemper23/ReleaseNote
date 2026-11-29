@@ -5,11 +5,15 @@ from typing import Any
 
 import yaml
 
+from .platforms import DEFAULT_PLATFORMS
+
 DEFAULTS: dict[str, Any] = {
     "release_regions": ["US"],
     "watch_region": "HU",
     "language": "hu-HU",
-    "lookback_days": 3,
+    "lookback_days": 5,
+    "platforms": DEFAULT_PLATFORMS,
+    "verdicts": {"must": 7.5, "recommended": 6.8, "watchable": 6.0},
     "min_popularity": 5.0,
     "min_popularity_international": 1.5,
     "max_pages": 3,
