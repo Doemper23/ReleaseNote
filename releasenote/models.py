@@ -6,7 +6,7 @@ from typing import Optional
 
 @dataclass
 class Release:
-    """Egy értékelt megjelenés (film digitális premier vagy sorozat-/évadpremier)."""
+    """Egy értékelt digitális (VOD) filmpremier."""
 
     kind: str                      # mindig "movie" (sorozatokat nem figyelünk)
     tmdb_id: int
