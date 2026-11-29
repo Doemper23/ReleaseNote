@@ -1,0 +1,51 @@
+# ReleaseNote konfiguráció
+
+# Melyik ország digitális (VOD) megjelenési dátumait figyeljük.
+# A digitális premier jellemzően az USA-ban van először, ezért ez az alapértelmezés.
+release_region: US
+
+# Hol nézhető? – a streaming/bérlés/vásárlás szolgáltatókat erre az országra listázzuk.
+watch_region: HU
+
+# Az áttekintések nyelve (TMDB). Ha nincs magyar leírás, angolra esik vissza.
+language: hu-HU
+
+# Ennyi napra visszamenőleg nézünk (a TMDB-be néha késve kerül be a dátum).
+# A már elküldött címeket a state/seen.json kiszűri, így nincs duplikáció.
+lookback_days: 3
+
+# Filmek (VOD / Digital) és sorozatok (streaming premier / új évad)
+include_movies: true
+include_tv: true
+
+# Zajszűrés: túl ismeretlen címek kihagyása
+min_popularity: 5.0
+max_pages: 3            # TMDB discover oldalak száma típusonként (20 cím/oldal)
+
+# Értékelés
+min_score_to_include: 0.0   # 0 = minden bekerül, csak rangsorolunk
+featured_count: 3           # ennyi cím kap "címlapos" nagy blokkot
+max_items: 25
+
+# Minőségi szabály: csak hivatalos digitális / streaming forrás (WEB-DL, 1080p+).
+# CAM / TS / TELESYNC / TC / SCREENER és 1080p alatti felbontás tiltva.
+quality:
+  min_resolution: 1080
+  forbidden_sources: [CAM, HDCAM, CAMRIP, TS, HDTS, TELESYNC, TC, TELECINE, SCR, DVDSCR, SCREENER, WORKPRINT, R5]
+
+# Kiegészítő hírforrások (RSS). Ezekből csak a címeket/linkeket emeljük ki a
+# "Hírek" rovatba; az alacsony minőségre utaló tételek kiszűrésre kerülnek.
+# A feed URL-eket használat előtt ellenőrizd – szükség szerint bővítsd.
+rss_feeds: []
+#  - name: "What's on Netflix"
+#    url: https://www.whats-on-netflix.com/feed/
+#  - name: "Decider – New on streaming"
+#    url: https://decider.com/feed/
+
+# Ha egy nap nincs új megjelenés, küldjünk-e "üres" levelet
+send_when_empty: false
+
+# Szerkesztői vezércikk Claude-dal (csak ha ANTHROPIC_API_KEY be van állítva)
+editorial:
+  enabled: true
+  model: claude-opus-5-5
