@@ -62,12 +62,32 @@ def test_title_lines():
 
 def test_platform_matching():
     from releasenote.platforms import DEFAULT_PLATFORMS as P, is_major
+    from releasenote.platforms import match
     for ok in ["Netflix", "Netflix basic with Ads", "Amazon Prime Video", "Amazon Video", "Apple TV Plus",
                "Apple TV+", "Max", "HBO Max", "Paramount Plus", "Paramount+", "Disney+", "SkyShowtime",
                "Max Amazon Channel", "Google Play Movies"]:
         assert is_major(ok, P), ok
-    for bad in ["Cinemax", "Polsat Box Go", "Watcha", "Maxdome", "Tving"]:
+    for bad in ["Cinemax", "Polsat Box Go", "Watcha", "Maxdome", "Tving", "Premiere Max"]:
         assert not is_major(bad, P), bad
+    # tiszta, összevont megjelenítendő nevek
+    assert match("Netflix Standard with Ads", P) == "Netflix"
+    assert match("Apple TV Store", P) == "Apple TV" and match("Apple TV Amazon Channel", P) == "Apple TV"
+    assert match("HBO Max Amazon Channel", P) == "HBO Max" and match("Paramount Plus Apple TV Channel", P) == "Paramount+"
+
+
+def test_platform_collect_merges_variants():
+    from releasenote.platforms import DEFAULT_PLATFORMS as P, collect
+    res = {"US": {"flatrate": [{"provider_name": "Netflix"}, {"provider_name": "Netflix Standard with Ads"}],
+                  "rent": [{"provider_name": "Apple TV Store"}, {"provider_name": "Premiere Max"}],
+                  "buy": [{"provider_name": "Apple TV Store"}]}}
+    assert collect(res, ["US"], P) == {"Netflix": ["flatrate"], "Apple TV": ["rent", "buy"]}
+
+
+def test_regions_line_prefers_major_markets():
+    r = _mk(release_regions=["AG", "AI", "AR", "US", "BR", "GB"])
+    from releasenote.render import regions_line
+    assert regions_line(r) == "USA, Egyesült Királyság, Argentína +3 további"
+    assert regions_line(_mk(release_regions=["PL"])) == "Lengyelország"
 
 
 def test_max_per_origin():

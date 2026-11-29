@@ -29,8 +29,8 @@ platforms:
   - Max
   - HBO Max
   - SkyShowtime
-  - Paramount Plus
-  - Disney Plus
+  - Paramount+
+  - Disney+
   - Hulu
   - Peacock
   - MUBI
@@ -38,7 +38,7 @@ platforms:
   - YouTube
   - Rakuten TV
   - Sky Store
-  - Canal Plus
+  - Canal+
 
 # Ajánlás az összesített (10-es skálás) pontszám alapján.
 verdicts:

@@ -8,7 +8,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from .models import NewsItem, PhysicalItem, Release
 from .platforms import KIND_HU
-from .regions import GROUP_TITLES, country_hu, lang_hu
+from .regions import COUNTRY_HU, GROUP_TITLES, country_hu, lang_hu
 
 HU_MONTHS = ["január", "február", "március", "április", "május", "június", "július",
              "augusztus", "szeptember", "október", "november", "december"]
@@ -44,6 +44,14 @@ def date_short_hu(iso: str) -> str:
     except ValueError:
         return iso
     return f"{d.year}. {HU_MONTHS_SHORT[d.month - 1]} {d.day}."
+
+
+def regions_line(r: Release, limit: int = 3) -> str:
+    """A megjelenés országai: a fő piacok előre, a többi "+N további"."""
+    order = {c: i for i, c in enumerate(["US", "GB", "DE", "FR", "IT", "ES", "HU", "KR", "JP", "IN"])}
+    codes = sorted(r.release_regions, key=lambda c: (order.get(c, 50 if c in COUNTRY_HU else 99), c))
+    shown = ", ".join(country_hu(c) for c in codes[:limit])
+    return shown + (f" +{len(codes) - limit} további" if len(codes) > limit else "")
 
 
 def platform_line(r: Release, limit: int = 5) -> str:
@@ -88,6 +96,7 @@ def render_html(items: list[Release], lead: str, news: list[NewsItem], cfg: dict
         lang_hu=lang_hu,
         date_short_hu=date_short_hu,
         platform_line=platform_line,
+        regions_line=regions_line,
         facts_line=facts_line,
         country_hu=country_hu,
         news=news,

@@ -56,7 +56,7 @@
     {%- endif %}
     {%- set facts = facts_line(r) %}
     {%- if facts %}<div style="font:13px/1.4 Arial,Helvetica,sans-serif;color:#555;margin-top:6px;">{{ facts }}</div>{% endif %}
-    <div style="font:13px/1.4 Arial,Helvetica,sans-serif;color:#222;margin-top:4px;"><b>Digitális megjelenés:</b> {{ date_short_hu(r.release_date) }}{% if r.release_regions %} <span style="color:#777;">({{ r.release_regions[:3]|map('country_hu')|join(', ') }})</span>{% endif %} · <span style="color:#1f5f7a;font-weight:bold;">{{ platform_line(r) }}</span></div>
+    <div style="font:13px/1.4 Arial,Helvetica,sans-serif;color:#222;margin-top:4px;"><b>Digitális megjelenés:</b> {{ date_short_hu(r.release_date) }}{% if r.release_regions %} <span style="color:#777;">({{ regions_line(r) }})</span>{% endif %} · <span style="color:#1f5f7a;font-weight:bold;">{{ platform_line(r) }}</span></div>
     {{ rating_block(r) }}
     {{ hu_where(r) }}
   </td>

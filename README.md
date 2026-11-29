@@ -12,6 +12,10 @@ Blu-ray/4K gyűjteményes kiadásokat.
    - `discover/movie` a 4-es (Digital) megjelenéstípussal az utolsó `lookback_days` napra, a
      `release_regions` minden országára külön (USA, UK, DE, FR, IT, ES, NL, skandináv országok, PL,
      HU, KR, JP, HK, TW, IN, TH).
+   - **„Először online" szabály.** Egy film csak akkor kerül be, ha a legkorábbi digitális megjelenése
+     a világon *bárhol* friss (`lookback_days`), vagyis most vált először online elérhetővé, és az első
+     megjelenési országban nagy nemzetközi platformon van (`platforms`: Netflix, Apple TV, Prime Video,
+     Max, SkyShowtime, Paramount+, Disney+ …). Ami máshol már korábban elérhető volt, az kiesik.
    - Nem angol nyelvű filmekre alacsonyabb népszerűségi küszöb vonatkozik
      (`min_popularity_international`), és a levélben külön rovatba kerülnek
      (Angol nyelvű / Európai / Ázsiai / A nagyvilágból). A `max_per_origin` korlátozza, hány cím
@@ -22,11 +26,17 @@ Blu-ray/4K gyűjteményes kiadásokat.
      címek kiesnek, mert ezekből csak CAM/TS változat létezhet.
    - Az RSS-hírek címeinél kulcsszavas szűrés dobja a CAM / HDCAM / TS / TELESYNC / TC / SCREENER
      jelöléseket és az 1080p alatti felbontást.
-3. **Értékelés** (`releasenote/scoring.py`)
-   - TMDB-átlag bayesi súlyozással, hogy a kevés szavazat ne torzítson. Ha van `OMDB_API_KEY`,
-     az IMDb, a Rotten Tomatoes és a Metacritic pontszáma is beszámít, plusz egy kis népszerűségi bónusz.
-   - Verdikt: **Kötelező** ≥ 7,5 · **Ajánlott** ≥ 6,8 · **Megnézhető** ≥ 6,0 · **Kihagyható**.
-     20 szavazat alatt (és külső pontszám nélkül) a verdikt **Értékelésre vár**.
+3. **Értékelés** (`releasenote/ratings.py`, `releasenote/scoring.py`)
+   - Források: IMDb, Letterboxd, Rotten Tomatoes (kritikusok és közönség), Metacritic, TMDB.
+     A Letterboxd-nak nincs nyilvános API-ja, ezért az ingyenes **MDBList** aggregátoron keresztül
+     jön (`MDBLIST_API_KEY`); az OMDb (`OMDB_API_KEY`) opcionális tartalék.
+   - A levélben minden forrás külön grafikus sávként látszik, a végén az **összesített pontszám**:
+     az elérhető források egyenlő súlyú átlaga 10-es skálán, egy tizedesre (a Letterboxd 5 csillagát
+     ×2-vel, a Rotten Tomatoes kritikusi és közönségpontszámát együtt egy forrásnak számolva; a TMDB
+     bayesi súlyozású). Nincs népszerűségi bónusz.
+   - Ajánlás az átlagból (`verdicts` a `config.yaml`-ban): **Kötelező** ≥ 7,5 · **Ajánlott** ≥ 6,8 ·
+     **Megnézhető** ≥ 6,0 · **Kihagyható**. Ha csak egyetlen, kevés szavazatú forrás van, a verdikt
+     **Értékelésre vár**.
 4. **Physical media** (`releasenote/physical.py`): kiadói és megjelenési RSS-feedekből
    (`physical.feeds`). Bekerül a 4K steelbook, a 4K UHD és a Blu-ray/4K gyűjtemény (collection,
    box set, trilógia, collector's edition, mediabook). Kimarad a sima Blu-ray, a nem 4K-s steelbook,
@@ -49,6 +59,7 @@ Blu-ray/4K gyűjteményes kiadásokat.
 | `TMDB_READ_TOKEN` | igen | TMDB v4 read token (vagy `TMDB_API_KEY`) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | e-mailhez | Gmail esetén `smtp.gmail.com`, `465`, a címed és egy **alkalmazásjelszó** |
 | `MAIL_TO`, `MAIL_FROM` | e-mailhez | címzett / feladó |
+| `MDBLIST_API_KEY` | ajánlott | Letterboxd + Rotten Tomatoes + IMDb pontszámok (mdblist.com, ingyenes kulcs). Nélküle a legtöbb új film csak TMDB-pontszámot kap |
 | `OMDB_API_KEY` | nem | IMDb/RT/Metacritic pontszámok (omdbapi.com, ingyenes kulcs: 1000 kérés/nap) |
 | `ANTHROPIC_API_KEY` | nem | Claude által írt vezércikk |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | nem | push értesítés telefonra |
