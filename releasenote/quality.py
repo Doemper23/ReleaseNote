@@ -58,6 +58,6 @@ def release_types_ok(release_types: set[int], has_streaming_provider: bool) -> b
 
 
 def quality_label(kind: str, providers: dict[str, list[str]]) -> str:
-    if kind == "tv" or providers.get("flatrate"):
+    if providers.get("flatrate"):
         return "Hivatalos streaming · HD/4K (1080p+)"
     return "Hivatalos digitális (WEB) · HD/4K (1080p+)"

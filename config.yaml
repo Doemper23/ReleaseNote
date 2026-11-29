@@ -1,8 +1,8 @@
 # ReleaseNote konfiguráció
 
-# Melyik ország digitális (VOD) megjelenési dátumait figyeljük.
-# A digitális premier jellemzően az USA-ban van először, ezért ez az alapértelmezés.
-release_region: US
+# Mely országok digitális (VOD) megjelenési dátumait figyeljük.
+# USA + főbb európai és ázsiai piacok, hogy ne csak az angol nyelvű filmek jöjjenek.
+release_regions: [US, GB, DE, FR, IT, ES, NL, SE, DK, NO, PL, HU, KR, JP, HK, TW, IN, TH]
 
 # Hol nézhető? – a streaming/bérlés/vásárlás szolgáltatókat erre az országra listázzuk.
 watch_region: HU
@@ -14,18 +14,18 @@ language: hu-HU
 # A már elküldött címeket a state/seen.json kiszűri, így nincs duplikáció.
 lookback_days: 3
 
-# Filmek (VOD / Digital) és sorozatok (streaming premier / új évad)
-include_movies: true
-include_tv: true
+# Csak filmek – sorozatokat nem figyelünk.
 
-# Zajszűrés: túl ismeretlen címek kihagyása
-min_popularity: 5.0
-max_pages: 3            # TMDB discover oldalak száma típusonként (20 cím/oldal)
+# Zajszűrés: túl ismeretlen címek kihagyása (TMDB popularity)
+min_popularity: 5.0                 # angol nyelvű filmek
+min_popularity_international: 1.5   # európai / ázsiai / egyéb nyelvű filmek
+max_pages: 2            # TMDB discover oldalak régiónként (20 cím/oldal)
 
 # Értékelés
 min_score_to_include: 0.0   # 0 = minden bekerül, csak rangsorolunk
 featured_count: 3           # ennyi cím kap "címlapos" nagy blokkot
-max_items: 25
+max_items: 30
+max_per_origin: 12          # rovatonként (angol / európai / ázsiai / egyéb) legfeljebb ennyi cím
 
 # Minőségi szabály: csak hivatalos digitális / streaming forrás (WEB-DL, 1080p+).
 # CAM / TS / TELESYNC / TC / SCREENER és 1080p alatti felbontás tiltva.
@@ -33,14 +33,32 @@ quality:
   min_resolution: 1080
   forbidden_sources: [CAM, HDCAM, CAMRIP, TS, HDTS, TELESYNC, TC, TELECINE, SCR, DVDSCR, SCREENER, WORKPRINT, R5]
 
-# Kiegészítő hírforrások (RSS). Ezekből csak a címeket/linkeket emeljük ki a
-# "Hírek" rovatba; az alacsony minőségre utaló tételek kiszűrésre kerülnek.
-# A feed URL-eket használat előtt ellenőrizd – szükség szerint bővítsd.
-rss_feeds: []
-#  - name: "What's on Netflix"
-#    url: https://www.whats-on-netflix.com/feed/
-#  - name: "Decider – New on streaming"
-#    url: https://decider.com/feed/
+# Kiegészítő hírforrások (RSS) a "Hírek" rovatba; alacsony minőségre utaló tételek kiszűrve.
+# Nem elérhető feed csak figyelmeztetést ír a naplóba, a futás nem áll le.
+# FIGYELEM: az URL-eket fejlesztéskor nem tudtam élőben ellenőrizni – az első futás naplója megmutatja,
+# melyik működik.
+rss_feeds:
+  - name: "Asian Movie Pulse"          # ázsiai film
+    url: https://asianmoviepulse.com/feed/
+#  - name: "Cineuropa"                  # európai film – az RSS URL-t a cineuropa.org láblécéből vedd
+#    url: https://...
+
+# Physical media rovat (a levél végén): Európába rendelhető 4K UHD, 4K steelbook,
+# Blu-ray / 4K gyűjteményes kiadások. region: UK/EU = európai bolt/kiadó, US = amerikai.
+physical:
+  enabled: true
+  lookback_days: 3
+  eu_only: false        # true: csak egyértelműen európai (UK/EU) kiadás; false: régiómentes 4K import is
+  max_items: 20
+  feeds:
+    - name: "HighDefDiscNews"
+      url: https://highdefdiscnews.com/feed/
+      region: US
+    - name: "Film Stories – UK 4K/Blu-ray"
+      url: https://filmstories.co.uk/tag/4k-ultra-hd-blu-ray/feed/
+      region: UK
+    # További ötletek (az RSS-címet ellenőrizd, mielőtt bekapcsolod): blu-ray.com (UK/DE kiadási naptár),
+    # bluray-disc.de (német mediabook/steelbook), hd-report.com, highdefdigest.com
 
 # Ha egy nap nincs új megjelenés, küldjünk-e "üres" levelet
 send_when_empty: false

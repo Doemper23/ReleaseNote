@@ -8,7 +8,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import editorial, news, notify, render, scoring
+from . import editorial, news, notify, physical, render, scoring
 from .config import load_config
 from .models import Release
 from .state import SeenStore
@@ -18,12 +18,7 @@ log = logging.getLogger("releasenote")
 
 
 def collect(collector: Collector, cfg: dict) -> list[Release]:
-    items: list[Release] = []
-    if cfg["include_movies"]:
-        items += collector.movies()
-    if cfg["include_tv"]:
-        items += collector.tv()
-    return items
+    return collector.movies()
 
 
 def build(items: list[Release], cfg: dict, seen: SeenStore | None) -> list[Release]:
@@ -39,7 +34,13 @@ def build(items: list[Release], cfg: dict, seen: SeenStore | None) -> list[Relea
             scoring.enrich_omdb(r)
         scoring.score(r)
     out = [r for r in out if r.score >= float(cfg["min_score_to_include"])]
-    return scoring.rank(out)[: int(cfg["max_items"])]
+    per_origin: dict[str, int] = {}
+    limited: list[Release] = []
+    for r in scoring.rank(out):
+        if per_origin.get(r.origin, 0) < int(cfg["max_per_origin"]):
+            per_origin[r.origin] = per_origin.get(r.origin, 0) + 1
+            limited.append(r)
+    return limited[: int(cfg["max_items"])]
 
 
 def run(argv: list[str] | None = None) -> int:
@@ -59,18 +60,19 @@ def run(argv: list[str] | None = None) -> int:
 
     items = build(collect(Collector(TMDB(), cfg, today), cfg), cfg, None if args.ignore_seen else seen)
     news_items = news.fetch_news(cfg)
-    log.info("%d megjelenés, %d hír.", len(items), len(news_items))
+    phys = [p for p in physical.fetch_physical(cfg) if args.ignore_seen or p.key not in seen]
+    log.info("%d film, %d hír, %d fizikai kiadás.", len(items), len(news_items), len(phys))
 
-    if not items and not cfg["send_when_empty"]:
+    if not items and not phys and not cfg["send_when_empty"]:
         log.info("Nincs új megjelenés – nem küldünk értesítést.")
         return 0
 
-    lead = editorial.write_lead(items, cfg)
-    html = render.render_html(items, lead, news_items, cfg, today, omdb=bool(os.environ.get("OMDB_API_KEY")))
-    text = render.render_text(items, lead, today)
-    subject = f"ReleaseNote {today.isoformat()} – " + (
-        f"{len(items)} új VOD/streaming megjelenés" + (f", élen: {items[0].title}" if items else "")
-    )
+    lead = editorial.write_lead(items, cfg, [p.title for p in phys])
+    html = render.render_html(items, lead, news_items, cfg, today, physical=phys,
+                              omdb=bool(os.environ.get("OMDB_API_KEY")))
+    text = render.render_text(items, lead, today, physical=phys)
+    subject = f"ReleaseNote {today.isoformat()} – {len(items)} új VOD-film" + (
+        f", élen: {items[0].title}" if items else "") + (f" · {len(phys)} fizikai kiadás" if phys else "")
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -92,7 +94,7 @@ def run(argv: list[str] | None = None) -> int:
         log.error("Telegram küldés sikertelen: %s", e)
 
     if sent:
-        for r in items:
+        for r in [*items, *phys]:
             seen.add(r.key, today)
         seen.save(today)
         return 0

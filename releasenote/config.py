@@ -6,19 +6,20 @@ from typing import Any
 import yaml
 
 DEFAULTS: dict[str, Any] = {
-    "release_region": "US",
+    "release_regions": ["US"],
     "watch_region": "HU",
     "language": "hu-HU",
     "lookback_days": 3,
-    "include_movies": True,
-    "include_tv": True,
     "min_popularity": 5.0,
+    "min_popularity_international": 1.5,
     "max_pages": 3,
     "min_score_to_include": 0.0,
     "featured_count": 3,
-    "max_items": 25,
+    "max_items": 30,
+    "max_per_origin": 12,
     "quality": {"min_resolution": 1080, "forbidden_sources": []},
     "rss_feeds": [],
+    "physical": {"enabled": True, "lookback_days": 3, "eu_only": False, "max_items": 20, "feeds": []},
     "send_when_empty": False,
     "editorial": {"enabled": True, "model": "claude-opus-5-5"},
 }

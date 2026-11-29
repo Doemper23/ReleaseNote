@@ -8,13 +8,17 @@ from typing import Optional
 class Release:
     """Egy értékelt megjelenés (film digitális premier vagy sorozat-/évadpremier)."""
 
-    kind: str                      # "movie" | "tv"
+    kind: str                      # mindig "movie" (sorozatokat nem figyelünk)
     tmdb_id: int
     title: str
     original_title: str
     year: Optional[int]
     release_date: str              # ISO dátum (digitális / streaming premier)
-    release_label: str             # pl. "Digitális (VOD) premier", "2. évad premier"
+    release_label: str             # "Digitális (VOD) premier"
+    release_regions: list[str] = field(default_factory=list)  # ahol az ablakban digitálisan megjelent
+    original_language: str = ""
+    countries: list[str] = field(default_factory=list)
+    origin: str = "english"        # english | europe | asia | other
     overview: str = ""
     poster_url: Optional[str] = None
     backdrop_url: Optional[str] = None
@@ -57,3 +61,21 @@ class NewsItem:
     title: str
     link: str
     published: str = ""
+
+
+@dataclass
+class PhysicalItem:
+    """Fizikai kiadás (4K UHD, 4K steelbook, Blu-ray/4K gyűjtői kiadás)."""
+
+    source: str
+    title: str
+    link: str
+    category: str                  # "4K Steelbook" | "4K UHD" | "Gyűjtemény / box set"
+    eu_status: str                 # "eu" | "import" | "unknown"
+    published: str = ""
+    image_url: Optional[str] = None
+    summary: str = ""
+
+    @property
+    def key(self) -> str:
+        return f"physical:{self.link or self.title}"

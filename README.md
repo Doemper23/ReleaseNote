@@ -1,16 +1,21 @@
 # ReleaseNote
 
-Napi egyszer lefutó figyelő, amely összegyűjti az aznapi **VOD / Digital** filmpremiereket és a
-**streaming** sorozat- és évadpremiereket, értékeli őket, majd újságcikk-stílusú hírlevelet küld róluk
-plakáttal, alapadatokkal, pontszámmal és azzal, hogy hol nézhetők.
+Napi egyszer lefutó figyelő, amely összegyűjti az aznapi **VOD / digitális filmpremiereket**
+(csak filmek, sorozatok nem) az USA-ból, Európából és Ázsiából. Értékeli őket, majd újságcikk-stílusú
+hírlevelet küld róluk plakáttal, alapadatokkal, pontszámmal és azzal, hogy hol nézhetők.
+A levél végén egy **Physical media** rovat gyűjti az Európába rendelhető 4K UHD, 4K steelbook és
+Blu-ray/4K gyűjteményes kiadásokat.
 
 ## Hogyan működik
 
 1. **Gyűjtés (TMDB API)**
-   - Filmek: `discover/movie` a 4-es (Digital) megjelenéstípussal az utolsó `lookback_days` napra,
-     a `release_region` ország szerint (alapból US, mert ott van először a digitális premier).
-   - Sorozatok: `discover/tv`, majd csak azok maradnak, amelyeknek **sorozat- vagy évadpremierje**
-     esik az időablakba (a heti epizódok nem).
+   - `discover/movie` a 4-es (Digital) megjelenéstípussal az utolsó `lookback_days` napra, a
+     `release_regions` minden országára külön (USA, UK, DE, FR, IT, ES, NL, skandináv országok, PL,
+     HU, KR, JP, HK, TW, IN, TH).
+   - Nem angol nyelvű filmekre alacsonyabb népszerűségi küszöb vonatkozik
+     (`min_popularity_international`), és a levélben külön rovatba kerülnek
+     (Angol nyelvű / Európai / Ázsiai / A nagyvilágból). A `max_per_origin` korlátozza, hány cím
+     kerülhet egy-egy rovatba, így a hollywoodi címek nem szorítják ki a többit.
    - Szolgáltatók (`watch_region`, alapból HU): előfizetés / bérlés / vásárlás, JustWatch-adatokból.
 2. **Minőségi kapu** (`releasenote/quality.py`)
    - Csak hivatalos digitális (WEB) vagy streaming megjelenés kerül be. A csak moziban futó
@@ -22,9 +27,16 @@ plakáttal, alapadatokkal, pontszámmal és azzal, hogy hol nézhetők.
      az IMDb, a Rotten Tomatoes és a Metacritic pontszáma is beszámít, plusz egy kis népszerűségi bónusz.
    - Verdikt: **Kötelező** ≥ 7,5 · **Ajánlott** ≥ 6,8 · **Megnézhető** ≥ 6,0 · **Kihagyható**.
      20 szavazat alatt (és külső pontszám nélkül) a verdikt **Értékelésre vár**.
-4. **Hírlevél**: vezércikk, címlapos kiemelések nagy plakáttal, további megjelenések, hírek.
+4. **Physical media** (`releasenote/physical.py`): kiadói és megjelenési RSS-feedekből
+   (`physical.feeds`). Bekerül a 4K steelbook, a 4K UHD és a Blu-ray/4K gyűjtemény (collection,
+   box set, trilógia, collector's edition, mediabook). Kimarad a sima Blu-ray, a nem 4K-s steelbook,
+   a DVD, a sorozat-box és a csak amerikai boltban kapható exkluzív (Walmart, Best Buy, Target).
+   A jelölés **EU/UK kiadás**, ha európai bolt vagy kiadó szerepel benne, különben
+   **Import (régiómentes 4K)**. Ha az `eu_only: true` be van kapcsolva, csak az EU/UK tételek maradnak.
+5. **Hírlevél**: vezércikk, címlapos kiemelések nagy plakáttal, rovatok származás szerint, hírek,
+   végül a Physical media.
    A vezércikket Claude írja, ha van `ANTHROPIC_API_KEY`; enélkül sablonból készül.
-5. **Értesítés**: e-mail (SMTP), opcionálisan Telegram (plakátképekkel). A `state/seen.json` miatt
+6. **Értesítés**: e-mail (SMTP), opcionálisan Telegram (plakátképekkel). A `state/seen.json` miatt
    egy cím csak egyszer szerepel.
 
 ## Beállítás (GitHub Actions, ingyenes)
@@ -53,6 +65,18 @@ export TMDB_READ_TOKEN=...      # és opcionálisan a többi változó
 python -m releasenote --dry-run --ignore-seen   # előnézet: output/latest.html
 python -m pytest -q
 ```
+
+## Források
+
+| Rovat | Forrás | Megjegyzés |
+|---|---|---|
+| Filmek | TMDB API (+ JustWatch-szolgáltatói adatok) | nemzetközi lefedettség, régiónkénti digitális dátum |
+| Értékelés | TMDB, OMDb (IMDb / RT / Metacritic) | az OMDb opcionális |
+| Hírek | Asian Movie Pulse RSS | bővíthető a `rss_feeds` alatt |
+| Physical media | HighDefDiscNews, Film Stories (UK) RSS | bővíthető a `physical.feeds` alatt |
+
+Az RSS-címeket fejlesztés közben nem tudtam élőben elérni. Az első futás naplója megmutatja,
+melyik feed működik; ami nem működik, az csak figyelmeztetést ír, a futás nem áll le.
 
 ## Konfiguráció
 
