@@ -82,6 +82,9 @@ def run(argv: list[str] | None = None) -> int:
         log.error("%s", e)
         return 1
 
+    for r in items:
+        log.info("  ✔ %-38.38s %s · első digitális: %s (%s) · %s · %.1f/10 %s", r.original_title, r.original_language,
+                 r.release_date, "/".join(r.release_regions), ", ".join(r.platforms) or "–", r.score, r.verdict)
     by_origin: dict[str, int] = {}
     for r in items:
         by_origin[r.origin] = by_origin.get(r.origin, 0) + 1
