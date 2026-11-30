@@ -94,28 +94,44 @@ melyik feed működik; ami nem működik, az csak figyelmeztetést ír, a futás
 Lásd `config.yaml`: régiók, nyelv, időablak, népszerűségi küszöb, kiemelések száma,
 RSS-hírforrások és a minőségi tiltólista.
 
-## Admin felület és ütemezés (élesített működés)
+## Admin felület és ütemezés (Cloudflare)
 
 ```
-Netlify (releasenote-admin)                       GitHub Actions (ReleaseNote workflow)
+Cloudflare Worker (releasenote-admin)             GitHub Actions (ReleaseNote workflow)
 ├─ Admin UI: címzettek, időpont, kulcsok   ──►    python -m releasenote  →  e-mail
-├─ /api/*: beállítások (Netlify Blobs)           (secretek: TMDB, Gmail, MAIL_TO …)
-└─ ütemező: 5 percenként, Europe/Budapest  ──►    workflow_dispatch (send / preview / test)
+├─ /api/*: beállítások (Workers KV)              (secretek: TMDB, Gmail, MAIL_TO …)
+└─ ütemező (cron, 5 percenként)            ──►    workflow_dispatch (send / preview / test)
 ```
 
-- **Időzítés:** a Netlify ütemezője 5 percenként fut, és Budapest helyi idő szerint dönt.
-  A nyári és téli időszámítást ezért magától követi, az időpontot pedig az admin felületen lehet
+- **Időzítés:** a Worker 5 percenként fut, és Budapest helyi idő szerint dönt (`src/schedule.ts`),
+  ezért a nyári/téli időszámítást magától követi, az időpontot pedig az admin felületen lehet
   átállítani. Naponta egyszer indít; ha késik, 2 órán belül pótolja a küldést.
-- **Szinkronizálás most:** azonnal elindítja a gyűjtést és a küldést. Mellette van egy
-  „Csak gyűjtés” (előnézet) és egy „Teszt e-mail” gomb is.
-- **Címzettek:** az admin felületen kezelhetők. Mentéskor a `MAIL_TO` GitHub secretbe kerülnek,
-  így nem jelennek meg a nyilvános futási naplóban. A címzettek titkos másolatban kapják a levelet.
-- **Kulcsok:** az admin felületről írhatók (TMDB, Gmail, OMDb, Anthropic). Titkosítva kerülnek
-  a GitHub Actions secretek közé, és onnan nem olvashatók vissza.
-- **Belépés:** a projekt Netlify csapat-belépéssel védett. Tartalékként az `ADMIN_PASSWORD`
-  környezeti változóban tárolt jelszó is működik.
+- **Szinkronizálás most / Csak gyűjtés / Teszt e-mail:** a gombok a GitHub Actions workflow-t indítják.
+- **Címzettek:** az admin felületen kezelhetők, mentéskor a `MAIL_TO` GitHub secretbe kerülnek
+  (titkosítva, a nyilvános naplóban nem látszanak). A levelet titkos másolatban kapják.
+- **Kulcsok:** az admin felületről írhatók (TMDB, Gmail, MDBList, OMDb, Anthropic), titkosítva
+  kerülnek a GitHub Actions secretek közé, és onnan nem olvashatók vissza.
+- **Belépés:** admin jelszó (`ADMIN_PASSWORD`, Worker secret). 10 hibás próbálkozás után az IP-t
+  15 percre kizárja.
 
-### Szükséges GitHub token (egyszer, az admin felületen kell megadni)
+### Telepítés (egyszer)
 
-Fine-grained personal access token, csak erre a repóra: *Actions: Read and write*,
-*Secrets: Read and write* (a *Metadata: Read* automatikus).
+1. Cloudflare: *My Profile → API Tokens → Create Token → „Edit Cloudflare Workers" sablon*
+   (a sablon tartalmazza a Workers KV Storage: Edit jogot is). Az *Account ID* a dashboard
+   Workers & Pages oldalának jobb oldalán látszik. A workers.dev aldomén egyszeri regisztrációját
+   (Workers & Pages → Overview) a dashboardon kell elvégezni, ha még nincs.
+2. A GitHub repó *Settings → Secrets and variables → Actions* részén:
+
+| Secret | Kötelező | Leírás |
+|---|---|---|
+| `CLOUDFLARE_API_TOKEN` | igen | a fenti token |
+| `CLOUDFLARE_ACCOUNT_ID` | igen | Cloudflare fiókazonosító |
+| `ADMIN_PASSWORD` | igen | az admin felület jelszava (új, erős jelszó) |
+| `DEFAULT_RECIPIENTS` | nem | kezdő címzettek vesszővel; az admin felületen később módosíthatók |
+
+3. *Actions → Admin deploy (Cloudflare) → Run workflow.* A futás összefoglalójában ott a Worker
+   címe és a füstteszt eredménye. A GitHub-token (Actions + Secrets írás, csak erre a repóra) az
+   admin felületen adható meg.
+
+Ezután a `cloudflare/` mappa módosítása automatikusan újratelepít. A Netlify-s változat (`admin/`)
+elavult, a Cloudflare-re költözés után törölhető.

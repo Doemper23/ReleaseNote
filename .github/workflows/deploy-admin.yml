@@ -1,0 +1,120 @@
+name: Admin deploy (Cloudflare)
+run-name: "Admin deploy (Cloudflare)"
+
+# Az admin felületet (Cloudflare Worker + KV + 5 percenkénti ütemező) telepíti.
+# Kell hozzá három GitHub secret: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, ADMIN_PASSWORD.
+# Ha valamelyik hiányzik, a teszteket lefuttatja, de a telepítést kihagyja (figyelmeztetéssel).
+on:
+  push:
+    branches: [claude/vibrant-cerf-gaz7ab, main]
+    paths: ["cloudflare/**", ".github/workflows/deploy-admin.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-admin
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: cloudflare
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+      DEFAULT_RECIPIENTS: ${{ secrets.DEFAULT_RECIPIENTS }}
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloudflare/package-lock.json
+      - run: npm ci
+      - name: Tesztek
+        run: npm test
+
+      - name: Secretek ellenőrzése
+        id: chk
+        run: |
+          missing=""
+          for v in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID ADMIN_PASSWORD; do
+            [ -z "${!v}" ] && missing="$missing $v"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::Hiányzó GitHub secret(ek):$missing – a telepítés kimarad."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: KV névtér megkeresése / létrehozása
+        if: steps.chk.outputs.ready == 'true'
+        run: |
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/storage/kv/namespaces"
+          AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          curl -sS -H "$AUTH" "$API?per_page=100" > /tmp/kv-list.json
+          ID=$(jq -r '.result[]? | select(.title=="releasenote-admin-state") | .id' /tmp/kv-list.json | head -1)
+          if [ -z "$ID" ]; then
+            curl -sS -X POST -H "$AUTH" -H "Content-Type: application/json" -d '{"title":"releasenote-admin-state"}' "$API" > /tmp/kv-new.json
+            ID=$(jq -r '.result.id // empty' /tmp/kv-new.json)
+          fi
+          if [ -z "$ID" ]; then
+            echo "::error::A KV névtér nem hozható létre / nem található. A token jogosultságát ellenőrizd (Workers KV Storage: Edit). Cloudflare válasza:"
+            jq -r '.errors // .' /tmp/kv-list.json /tmp/kv-new.json 2>/dev/null || true
+            exit 1
+          fi
+          sed -i "s/__KV_NAMESPACE_ID__/$ID/" wrangler.toml
+          echo "KV névtér: $ID"
+
+      - name: Telepítés
+        if: steps.chk.outputs.ready == 'true'
+        run: |
+          npx wrangler deploy 2>&1 | tee deploy.log
+          URL=$(grep -oE 'https://[A-Za-z0-9.-]+\.workers\.dev' deploy.log | head -1 || true)
+          echo "WORKER_URL=$URL" >> "$GITHUB_ENV"
+
+      - name: Titkok a Workerre
+        if: steps.chk.outputs.ready == 'true'
+        run: |
+          jq -n --arg pw "$ADMIN_PASSWORD" --arg rcp "${DEFAULT_RECIPIENTS:-}" \
+            '{ADMIN_PASSWORD: $pw} + (if $rcp != "" then {DEFAULT_RECIPIENTS: $rcp} else {} end)' > "$RUNNER_TEMP/secrets.json"
+          npx wrangler secret bulk "$RUNNER_TEMP/secrets.json"
+          rm -f "$RUNNER_TEMP/secrets.json"
+
+      - name: Füstteszt
+        if: steps.chk.outputs.ready == 'true'
+        run: |
+          if [ -z "$WORKER_URL" ]; then
+            echo "::warning::A Worker címe nem derült ki a telepítés naplójából."; exit 0
+          fi
+          page=000; api=000; login=000
+          for i in $(seq 1 12); do
+            page=$(curl -s -o /dev/null -w '%{http_code}' "$WORKER_URL/" || true)
+            api=$(curl -s -o /dev/null -w '%{http_code}' "$WORKER_URL/api/state" || true)
+            login=$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $ADMIN_PASSWORD" "$WORKER_URL/api/state" || true)
+            [ "$page" = 200 ] && [ "$api" = 401 ] && [ "$login" = 200 ] && break
+            sleep 5
+          done
+          {
+            echo "### Admin felület"
+            echo "Cím: **$WORKER_URL**"
+            echo
+            echo "| Ellenőrzés | Várt | Kapott |"
+            echo "|---|---|---|"
+            echo "| Oldal | 200 | $page |"
+            echo "| API jelszó nélkül | 401 | $api |"
+            echo "| API jelszóval | 200 | $login |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Cím: $WORKER_URL · oldal $page · API jelszó nélkül $api · jelszóval $login"
+          if [ "$page" != 200 ] || [ "$api" != 401 ] || [ "$login" != 200 ]; then
+            echo "::error::A füstteszt nem ment át."; exit 1
+          fi

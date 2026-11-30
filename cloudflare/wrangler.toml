@@ -1,0 +1,23 @@
+name = "releasenote-admin"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+# Statikus admin felület; az /api/* a Workerre megy.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# Ütemező: 5 percenként (UTC). A budapesti időpontot a kód ellenőrzi (nyári/téli idő helyes).
+[triggers]
+crons = ["*/5 * * * *"]
+
+# Beállítások, futásállapot. Az id-t a deploy workflow tölti ki (létrehozza, ha még nincs).
+[[kv_namespaces]]
+binding = "KV"
+id = "__KV_NAMESPACE_ID__"
+
+[vars]
+GITHUB_REPO = "Doemper23/ReleaseNote"
+GITHUB_REF = "claude/vibrant-cerf-gaz7ab"
