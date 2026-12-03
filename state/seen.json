@@ -1,5 +1,6 @@
 {
  "movie:1153576": "2026-11-30",
+ "movie:1249202": "2026-12-03",
  "movie:1255833": "2026-12-02",
  "movie:1269325": "2026-11-30",
  "movie:1295722": "2026-11-30",
@@ -9,8 +10,10 @@
  "movie:1496785": "2026-11-30",
  "movie:1506401": "2026-11-30",
  "movie:1535733": "2026-11-30",
+ "movie:1547905": "2026-12-03",
  "movie:1555847": "2026-11-30",
  "movie:15575": "2026-11-30",
+ "movie:1567975": "2026-12-03",
  "movie:1594516": "2026-12-01",
  "movie:1632599": "2026-11-30",
  "movie:1709391": "2026-12-01",
@@ -18,6 +21,7 @@
  "movie:1723884": "2026-11-30",
  "movie:1811599": "2026-11-30",
  "movie:1817736": "2026-12-02",
+ "movie:418029": "2026-12-03",
  "physical:https://filmstories.co.uk/news/kill-bill-the-whole-bloody-affair-confirmed-for-uk-4k-ultra-hd-blu-ray-release/": "2026-12-01",
  "physical:https://filmstories.co.uk/news/uk-blu-ray-and-4k-ultra-hd-blu-ray-steelbook-release-date-calendar/": "2026-12-01",
  "physical:https://hd-report.com/2026/11/27/black-friday-deals-on-4k-tvs-starting-at-119/": "2026-11-30",
@@ -43,5 +47,7 @@
  "physical:https://www.blu-ray.com/news/?id=39404": "2026-12-02",
  "physical:https://www.blu-ray.com/news/?id=39405": "2026-12-02",
  "physical:https://www.blu-ray.com/news/?id=39408": "2026-12-02",
- "physical:https://www.blu-ray.com/news/?id=39409": "2026-12-02"
+ "physical:https://www.blu-ray.com/news/?id=39409": "2026-12-02",
+ "physical:https://www.blu-ray.com/news/?id=39410": "2026-12-03",
+ "physical:https://www.blu-ray.com/news/?id=39413": "2026-12-03"
 }
