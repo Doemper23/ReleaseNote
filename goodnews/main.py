@@ -13,6 +13,7 @@ from datetime import date, datetime, time, timezone
 from pathlib import Path
 
 from releasenote.notify import send_email
+from releasenote import usage
 from releasenote.state import SeenStore
 
 from . import curate, render, sources, verify
@@ -63,11 +64,13 @@ def run(argv: list[str] | None = None, client=None, parse=None) -> int:
         except Exception as e:
             # A Claude-lépés teljes kiesésekor ellenőrizetlen hírt nem küldünk "ellenőrzött" címkével.
             log.error("AI-válogatás sikertelen (%s) – a futás leáll, levél nem megy ki.", e)
+            usage.finish("goodnews", today, "hiba")
             return 1
     elif cands:
         log.warning("Nincs ANTHROPIC_API_KEY (vagy --no-ai): szabályalapú tartalék, AI-ellenőrzés nélkül.")
         items = curate.curate_fallback(cands, cfg)
     log.info("%d hír került a levélbe.", len(items))
+    usage.finish("goodnews", today, "dry-run" if args.dry_run else ("test" if args.test else "send"))
 
     if not items and not cfg["send_when_empty"] and not args.test:
         log.info("Nincs ellenőrzött jó hír – nem küldünk levelet.")

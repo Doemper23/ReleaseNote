@@ -168,3 +168,68 @@ def test_pipeline_without_key_uses_primary_fallback(tmp_path, monkeypatch):
     html = (tmp_path / "out" / "goodnews-latest.html").read_text()
     assert "AI-ellenőrzés nélkül" in html or "automatikus tényellenőrzés nélkül" in html
     assert "sickle cell" in html and "Malaria" not in html   # csak elsődleges forrásból
+
+
+# --- költségnaplózás -------------------------------------------------------------------------
+from releasenote import usage as usage_mod
+
+
+def _resp(model="claude-opus-5-5", i=1000, o=500, cr=0, cw=0, searches=0):
+    u = SimpleNamespace(input_tokens=i, output_tokens=o, cache_read_input_tokens=cr,
+                        cache_creation_input_tokens=cw,
+                        server_tool_use=SimpleNamespace(web_search_requests=searches))
+    return SimpleNamespace(model=model, usage=u)
+
+
+def test_cost_estimate_opus():
+    t = usage_mod.Tracker()
+    t.record(_resp(i=1_000_000, o=100_000, cr=1_000_000, searches=10), "ellenőrzés")
+    # 4 $ + 2 $ + 0,20 $ + 10 × 0,01 $
+    assert t.total() == pytest.approx(6.30)
+
+
+def test_unknown_model_not_priced_and_bad_resp_ignored():
+    t = usage_mod.Tracker()
+    t.record(_resp(model="claude-x-9"), "a")
+    t.record(object(), "b")  # nincs usage: nem dobhat kivételt
+    assert t.total() == 0 and t.by_phase()["a"]["unpriced"] == 1 and "b" not in t.by_phase()
+
+
+def test_finish_writes_jsonl_and_report(tmp_path, monkeypatch):
+    usage_mod.tracker.reset()
+    usage_mod.record(_resp(i=2000, o=1000), "válogatás")
+    summ = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summ))
+    f = tmp_path / "usage.jsonl"
+    usage_mod.finish("goodnews", date(2026, 12, 6), "send", str(f))
+    usage_mod.finish("goodnews", date(2026, 12, 13), "send", str(f))  # a tracker változatlan: két rekord
+    rec = json.loads(f.read_text().splitlines()[0])
+    assert rec["app"] == "goodnews" and rec["cost_usd"] == pytest.approx(0.028)
+    assert "Claude-költség" in summ.read_text()
+    assert "2026-12" in usage_mod.monthly_report(str(f))
+    usage_mod.tracker.reset()
+
+
+def test_pipeline_logs_cost(tmp_path, monkeypatch):
+    usage_mod.tracker.reset()
+    monkeypatch.setattr(main, "send_email", lambda s, h, t: True)
+    monkeypatch.setattr(usage_mod, "USAGE_FILE", str(tmp_path / "u.jsonl"))
+    monkeypatch.chdir(tmp_path)
+    client = FakeClient([
+        {"status": "verified", "primary_source_url": "https://fda.example/a", "independent_source_url": "https://nejm.example/z"},
+        {"status": "unverified"}])
+    orig = client.create
+    client.create = lambda **kw: _with_usage(orig(**kw))
+    client.beta.messages.create = client.create
+    cfg = cfg_with_feeds(tmp_path)
+    rc = main.run(["--config", cfg, "--state", str(tmp_path / "s.json"), "--out", str(tmp_path / "o"),
+                   "--date", "2026-12-06", "--dry-run"], client=client, parse=parse_obj)
+    assert rc == 0
+    rec = json.loads((tmp_path / "state" / "usage.jsonl").read_text().splitlines()[0])
+    assert set(rec["phases"]) == {"válogatás", "ellenőrzés"} and rec["phases"]["ellenőrzés"]["calls"] == 2
+    usage_mod.tracker.reset()
+
+
+def _with_usage(r):
+    r.model, r.usage = "claude-opus-5-5", _resp().usage
+    return r

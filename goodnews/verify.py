@@ -7,6 +7,8 @@ import json
 import logging
 from typing import Any
 
+from releasenote import usage
+
 from .models import GoodNews, domain
 
 log = logging.getLogger(__name__)
@@ -74,6 +76,7 @@ def check(g: GoodNews, cfg: dict[str, Any], client: Any) -> dict[str, Any] | Non
                   output_config={"effort": ai.get("verify_effort", "medium")},
                   betas=["server-side-fallback-2026-07-01"], fallbacks="default")
     resp = client.beta.messages.create(messages=messages, **kwargs)
+    usage.record(resp, "ellenőrzés")
     container = getattr(resp, "container", None)
     for _ in range(5):  # a szerveroldali eszközhurok szüneteltetése után folytatjuk
         if resp.stop_reason != "pause_turn":
@@ -81,6 +84,7 @@ def check(g: GoodNews, cfg: dict[str, Any], client: Any) -> dict[str, Any] | Non
         messages.append({"role": "assistant", "content": resp.content})
         extra = {"container": container.id} if container else {}
         resp = client.beta.messages.create(messages=messages, **kwargs, **extra)
+        usage.record(resp, "ellenőrzés")
         container = getattr(resp, "container", None) or container
     if resp.stop_reason in ("refusal", "pause_turn", "max_tokens"):
         log.warning("Ellenőrzés megszakadt (%s): %s", resp.stop_reason, g.headline)

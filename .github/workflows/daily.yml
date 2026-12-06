@@ -64,10 +64,10 @@ jobs:
       - name: Állapot visszaírása
         if: success() && (inputs.mode || 'send') == 'send'
         run: |
-          if ! git diff --quiet -- state/seen.json; then
+          if [ -n "$(git status --porcelain -- state)" ]; then
             git config user.name "releasenote-bot"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add state/seen.json
+            git add state
             git commit -m "state: elküldött címek frissítése"
             git pull --rebase --autostash
             git push

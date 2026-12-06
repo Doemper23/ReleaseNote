@@ -190,3 +190,18 @@ python -m pytest -q tests/test_goodnews.py
 
 Az RSS-címeket fejlesztés közben nem tudtam élőben elérni. Az első futás naplójának „Hírforrás …”
 sorai megmutatják, melyik forrás működik.
+
+## Claude-költség naplózása
+
+Mindkét alkalmazás minden Claude-hívás után rögzíti a tokenhasználatot (`releasenote/usage.py`), és a
+futás végén összesít:
+
+- a futás naplójában (`Költség · …` sorok, fázisonként: válogatás / ellenőrzés / vezércikk),
+- a GitHub Actions futás összefoglalójában (*Summary* oldal),
+- a `state/usage.jsonl` fájlban (futásonként egy sor, a workflow visszacommitolja).
+
+Havi összesítő alkalmazásonként: `python -m releasenote.usage`.
+
+Az összeg **becslés** a hívások `usage` adataiból és a `usage.py` árlistájából (`PRICES`). A webes keresés
+kérésenkénti díja (`WEB_SEARCH_USD`, 0,01 $) becsült érték. Ismeretlen modellnév esetén a hívás nem kap árat,
+és a napló ezt jelzi. A hivatalos összeg a Console Usage oldalán látszik. Ha új modellre váltasz, vedd fel az árát a `PRICES` táblába.

@@ -8,6 +8,8 @@ import logging
 import re
 from typing import Any
 
+from releasenote import usage
+
 from .models import CATEGORIES, EVIDENCE_HU, Candidate, GoodNews
 
 log = logging.getLogger(__name__)
@@ -108,6 +110,7 @@ def curate_ai(cands: list[Candidate], cfg: dict[str, Any], client: Any) -> list[
                    f"A heti hírjelöltek (JSON). Legfeljebb {limit} tételt válassz, fontosság szerint.\n\n"
                    + _payload(cands)}],
     )
+    usage.record(resp, "válogatás")
     if resp.stop_reason == "refusal":
         raise RuntimeError("Claude elutasította a válogatást")
     if resp.stop_reason == "max_tokens":

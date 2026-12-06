@@ -8,7 +8,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from . import editorial, news, notify, physical, ratings, render, scoring
+from . import editorial, news, notify, physical, ratings, render, scoring, usage
 from .config import load_config
 from .models import Release
 from .state import SeenStore
@@ -96,6 +96,7 @@ def run(argv: list[str] | None = None) -> int:
         return 0
 
     lead = editorial.write_lead(items, cfg, [p.title for p in phys])
+    usage.finish("releasenote", today, "dry-run" if args.dry_run else ("test" if args.test else "send"))
     html = render.render_html(items, lead, news_items, cfg, today, physical=phys,
                               omdb=bool(os.environ.get("MDBLIST_API_KEY") or os.environ.get("OMDB_API_KEY")))
     text = render.render_text(items, lead, today, physical=phys)

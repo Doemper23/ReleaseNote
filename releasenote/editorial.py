@@ -6,6 +6,7 @@ import logging
 import os
 from typing import Any
 
+from . import usage
 from .models import Release
 
 log = logging.getLogger(__name__)
@@ -72,6 +73,7 @@ def write_lead(items: list[Release], cfg: dict[str, Any], physical_titles: list[
             messages=[{"role": "user", "content": "A mai filmpremierek adatai (JSON):\n" + _payload(items)
                        + "\n\nFizikai kiadások:\n" + json.dumps(phys[:10], ensure_ascii=False)}],
         )
+        usage.record(resp, "vezércikk")
         if resp.stop_reason == "refusal":
             log.warning("Claude elutasította a kérést; sablon vezércikk készül.")
             return template_lead(items, len(phys))
