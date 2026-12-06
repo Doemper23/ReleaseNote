@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f3efe6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3efe6;"><tr><td align="center" style="padding:20px 10px;">
+<table role="presentation" width="640" cellpadding="0" cellspacing="0" style="max-width:640px;width:100%;background:#fffdf8;border:1px solid #e2dccd;">
+  <tr><td style="padding:26px 30px 14px;border-bottom:3px double #2f6b3a;">
+    <div style="font:12px Arial,Helvetica,sans-serif;letter-spacing:2px;color:#2f6b3a;text-transform:uppercase;">{{ week_label }}</div>
+    <div style="font:bold 34px/1.1 Georgia,'Times New Roman',serif;color:#111;margin-top:6px;">A hét jó hírei</div>
+    <div style="font:14px Arial,Helvetica,sans-serif;color:#666;margin-top:6px;">{{ date_label }}</div>
+  </td></tr>
+  <tr><td style="padding:18px 30px 6px;font:15px/1.55 Georgia,'Times New Roman',serif;color:#222;">
+    {%- if items %}
+    Ezen a héten {{ items|length }} olyan hírt találtunk, amely valóban megtörtént, a forrása ellenőrizhető, és jó a világnak.
+    {%- else %}
+    Ezen a héten nem találtunk olyan jó hírt, amely minden ellenőrzésen átment. Inkább kevesebb, de biztosan igaz hír legyen.
+    {%- endif %}
+    {%- if not ai_checked %}
+    <div style="margin-top:10px;padding:10px 12px;background:#fff4d6;border-left:4px solid #c9962b;font:13px/1.45 Arial,Helvetica,sans-serif;color:#5a4410;">
+      Ebben a levélben a hírek automatikus tényellenőrzés nélkül, csak hatósági és tudományos folyóirat-forrásokból szerepelnek (nincs beállítva <code>ANTHROPIC_API_KEY</code>).
+    </div>
+    {%- endif %}
+  </td></tr>
+  {%- for cat, group in groups %}
+  <tr><td style="padding:18px 30px 0;">
+    <div style="font:bold 13px Arial,Helvetica,sans-serif;letter-spacing:1.5px;color:#2f6b3a;text-transform:uppercase;border-bottom:1px solid #d9d2c1;padding-bottom:5px;">{{ cat }}</div>
+  </td></tr>
+  {%- for g in group %}
+  <tr><td style="padding:14px 30px 4px;">
+    <div style="font:bold 21px/1.25 Georgia,'Times New Roman',serif;color:#111;">{{ g.headline }}</div>
+    <div style="margin:7px 0 2px;">
+      <span style="display:inline-block;padding:2px 8px;border-radius:3px;background:{{ '#2f6b3a' if g.status == 'verified' else ('#8a6d1d' if g.status == 'partly' else '#6b6b6b') }};color:#fff;font:bold 11px Arial,Helvetica,sans-serif;">{{ g.status_hu }}</span>
+      <span style="display:inline-block;padding:2px 8px;border-radius:3px;border:1px solid #c8c0ae;color:#555;font:11px Arial,Helvetica,sans-serif;">{{ g.evidence_hu }}</span>
+      {%- if not g.human_evidence %}
+      <span style="display:inline-block;padding:2px 8px;border-radius:3px;border:1px solid #c9962b;color:#7a5a12;font:11px Arial,Helvetica,sans-serif;">Korai fázis (állat-/laborkísérlet)</span>
+      {%- endif %}
+    </div>
+    {%- if g.summary %}<div style="font:15px/1.55 Georgia,'Times New Roman',serif;color:#222;margin-top:8px;">{{ g.summary }}</div>{% endif %}
+    {%- if g.why_good %}<div style="font:14px/1.5 Arial,Helvetica,sans-serif;color:#2f6b3a;margin-top:6px;"><b>Miért jó hír?</b> {{ g.why_good }}</div>{% endif %}
+    {%- if g.caveat %}<div style="font:13px/1.45 Arial,Helvetica,sans-serif;color:#7a5a12;margin-top:6px;"><b>Fontos:</b> {{ g.caveat }}</div>{% endif %}
+    <div style="font:12px/1.6 Arial,Helvetica,sans-serif;color:#666;margin-top:8px;">Források:
+      {%- for name, url in g.source_links %} <a href="{{ url }}" style="color:#2b5fa8;">{{ name }}</a>{{ ' ·' if not loop.last }}{% endfor %}
+    </div>
+  </td></tr>
+  {%- endfor %}
+  {%- endfor %}
+  <tr><td style="padding:22px 30px 26px;font:11px/1.5 Arial,Helvetica,sans-serif;color:#888;border-top:1px solid #e2dccd;">
+    Válogatás {{ candidate_count }} hírjelöltből, {{ feed_count }} forrásból (tudományos folyóiratok, egészségügyi hatóságok, kutatóintézeti közlemények).
+    {%- if ai_checked %} Egy hír csak akkor kerül be, ha megvan az elsődleges forrása (tanulmány, hatósági döntés vagy hivatalos adat){% if require_independent %} és egy tőle független megbízható beszámoló{% endif %}.{% endif %}
+  </td></tr>
+</table>
+</td></tr></table>
+</body>
+</html>

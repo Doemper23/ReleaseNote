@@ -135,3 +135,58 @@ Cloudflare Worker (releasenote-admin)             GitHub Actions (ReleaseNote wo
 
 Ezután a `cloudflare/` mappa módosítása automatikusan újratelepít. A Netlify-s változat (`admin/`)
 elavult, a Cloudflare-re költözés után törölhető.
+
+---
+
+# GoodNews – „A hét jó hírei”
+
+Hetente egyszer (vasárnap reggel) futó válogatás a hét **valós, ellenőrzött, a világ számára pozitív**
+híreiből, elsősorban a tudomány és az orvostudomány területéről. Ugyanarról a Gmail-fiókról és
+ugyanarra a címzettlistára (`MAIL_TO`) küld, mint a ReleaseNote. A levél tárgya:
+**„A hét jó hírei – 2026. december 6.”**
+
+## Hogyan működik
+
+1. **Gyűjtés** (`goodnews/sources.py`): a `goodnews.yaml` RSS-forrásai az utolsó 8 napra. A források
+   szintjei: *primary* (FDA, EMA, NIH, WHO, ENSZ, NASA, ESA), *journal* (Nature, Nature Medicine,
+   NEJM, Lancet), *science_news* (Science, ScienceDaily, EurekAlert!, Medical Xpress, Phys.org,
+   New Scientist), *good_news* (Fix the News, Positive News, Reasons to be Cheerful, Good News Network).
+   A jóhír-oldalak csak ötletforrások, önmagukban nem igazolnak semmit.
+2. **Előszűrés**: duplikátum-szűrés, a már elküldött hírek kiszűrése (`state/goodnews_seen.json`),
+   kulcsszavas rangsor (pozitív és negatív jelzések, forrásszint).
+3. **Válogatás** (`goodnews/curate.py`, Claude, strukturált JSON): csak a már megtörtént eredmények
+   kerülnek tovább (lektorált tanulmány, klinikai eredmény, hatósági engedély, hivatalos adat,
+   megvalósult projekt). Kimarad az ígéret, a terv, a befektetési hír, a reklám, az anekdota és a
+   preprint. Az állatkísérletes eredmény külön jelölést kap.
+4. **Tényellenőrzés** (`goodnews/verify.py`, Claude webes kereséssel): minden hírhez meg kell találni
+   az **elsődleges forrást** (tanulmány vagy DOI, hatósági döntés, hivatalos adat) és egy **másik
+   domainről származó független beszámolót**. A hír csak `verified` státusszal kerül be. A „részben igaz”
+   híreket az `accept_partly: true` beállítás engedi be, megszorítással együtt.
+5. **Levél**: rovatok (Orvostudomány, Globális egészség, Tudomány és technológia, Környezet és klíma,
+   Társadalom és fejlődés). Minden hírnél látszik az ellenőrzési státusz, a bizonyíték típusa, a
+   „Miért jó hír?” mondat, az esetleges megszorítás és a források linkje.
+
+`ANTHROPIC_API_KEY` nélkül tartalék mód fut: csak hatósági és folyóirat-forrásból, kulcsszavas
+pontszám alapján válogat, és a levélben jelzi, hogy nem volt automatikus tényellenőrzés. Ha a Claude-
+lépés futás közben hibára fut, a futás piros lesz, és nem megy ki ellenőrizetlen levél.
+
+## Beállítás
+
+A ReleaseNote meglévő secretjeit használja: `SMTP_USER`, `SMTP_PASSWORD` (Gmail alkalmazásjelszó),
+`SMTP_HOST`, `SMTP_PORT`, `MAIL_FROM`, `MAIL_TO`, valamint az **`ANTHROPIC_API_KEY`**-t. Ez utóbbi itt
+gyakorlatilag kötelező, mert nélküle nincs tényellenőrzés.
+
+- Ütemezés: `.github/workflows/goodnews.yml`, `cron: "23 6 * * 0"` (vasárnap 07:23 téli / 08:23 nyári idő).
+- Kézi indítás: *Actions → GoodNews → Run workflow* · `preview` (csak előnézet, a futás *Artifacts*
+  részében), `test` (teszt levél állapotírás nélkül), `send`.
+- Költség: hetente 1 válogató hívás és legfeljebb 14 ellenőrző hívás, hírenként legfeljebb 5 webes
+  kereséssel. A modell és a keretek a `goodnews.yaml` `ai` részében állíthatók.
+
+```bash
+python -m goodnews --dry-run          # előnézet: output/goodnews-latest.html
+python -m goodnews --test             # teszt levél
+python -m pytest -q tests/test_goodnews.py
+```
+
+Az RSS-címeket fejlesztés közben nem tudtam élőben elérni. Az első futás naplójának „Hírforrás …”
+sorai megmutatják, melyik forrás működik.

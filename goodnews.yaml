@@ -1,0 +1,64 @@
+# GoodNews – "A hét jó hírei" heti levél konfigurációja
+#
+# Működés: a lenti RSS-forrásokból összegyűjti az utolsó `lookback_days` nap híreit, Claude kiválasztja
+# a valódi, jelentős, a világ számára pozitív eredményeket, majd webes kereséssel mindegyikhez
+# megkeresi az elsődleges forrást (tanulmány / hatósági döntés / hivatalos adat) és egy független
+# beszámolót. Csak az ellenőrzésen átment hírek kerülnek a levélbe.
+
+lookback_days: 8          # heti futás + 1 nap átfedés; a már elküldött híreket a state/goodnews_seen.json szűri
+max_candidates: 120       # ennyi jelöltet kap Claude a válogatáshoz (előszűrt rangsor eleje)
+max_shortlist: 14         # ennyi hírt ellenőriz webes kereséssel (költség!)
+max_items: 10             # legfeljebb ennyi hír kerül a levélbe
+
+# Ellenőrzési szigor
+require_independent: true # az elsődleges forráson kívül egy másik domainről származó független beszámoló is kell
+accept_partly: false      # true: a "részben igaz" (túlzó, de lényegében helytálló) hír is bekerül, megszorítással
+
+send_when_empty: true     # akkor is menjen levél, ha egy hír sem ment át az ellenőrzésen
+
+ai:
+  enabled: true
+  model: claude-opus-5-5
+  effort: medium          # válogatás
+  verify_effort: medium   # tényellenőrzés
+  max_searches: 5         # webes keresés hírenként
+
+# ANTHROPIC_API_KEY nélkül: csak hatósági és folyóirat-forrásból, kulcsszavas pozitív pontszám alapján,
+# a levélben "AI-ellenőrzés nélkül" jelöléssel.
+fallback:
+  tiers: [primary, journal]
+  min_score: 2.0
+  max_items: 8
+
+# tier: primary = hatóság / nemzetközi szervezet / kutatóintézet, journal = tudományos folyóirat,
+#       science_news = tudományos hírportál, good_news = jóhír-gyűjtő (csak ötletforrás, igazolásnak nem elég)
+# A futás naplója minden forrásnál kiírja a HTTP-státuszt és a friss tételek számát.
+feeds:
+  # Hatóságok, nemzetközi szervezetek, kutatóintézetek
+  - {name: "FDA – sajtóközlemények", tier: primary, url: "https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml"}
+  - {name: "EMA – hírek", tier: primary, url: "https://www.ema.europa.eu/en/news.xml"}
+  - {name: "NIH – hírek", tier: primary, url: "https://www.nih.gov/news-releases/feed.xml"}
+  - {name: "WHO – hírek", tier: primary, url: "https://www.who.int/rss-feeds/news-english.xml"}
+  - {name: "ENSZ – egészség", tier: primary, url: "https://news.un.org/feed/subscribe/en/news/topic/health/feed/rss.xml"}
+  - {name: "ENSZ – klíma és környezet", tier: primary, url: "https://news.un.org/feed/subscribe/en/news/topic/climate-change/feed/rss.xml"}
+  - {name: "NASA", tier: primary, url: "https://www.nasa.gov/news-release/feed/"}
+  - {name: "ESA", tier: primary, url: "https://www.esa.int/rssfeed/Our_Activities"}
+  # Tudományos folyóiratok
+  - {name: "Nature", tier: journal, url: "https://www.nature.com/nature.rss"}
+  - {name: "Nature Medicine", tier: journal, url: "https://www.nature.com/nm.rss"}
+  - {name: "NEJM", tier: journal, url: "https://www.nejm.org/action/showFeed?jc=nejm&type=etoc&feed=rss"}
+  - {name: "The Lancet", tier: journal, url: "https://www.thelancet.com/rssfeed/lancet_online.xml"}
+  # Tudományos hírportálok (intézményi sajtóközlemények)
+  - {name: "Science – hírek", tier: science_news, url: "https://www.science.org/rss/news_current.xml"}
+  - {name: "ScienceDaily – egészség", tier: science_news, url: "https://www.sciencedaily.com/rss/top/health.xml"}
+  - {name: "ScienceDaily – tudomány", tier: science_news, url: "https://www.sciencedaily.com/rss/top/science.xml"}
+  - {name: "ScienceDaily – környezet", tier: science_news, url: "https://www.sciencedaily.com/rss/top/environment.xml"}
+  - {name: "EurekAlert!", tier: science_news, url: "https://www.eurekalert.org/rss.xml"}
+  - {name: "Medical Xpress", tier: science_news, url: "https://medicalxpress.com/rss-feed/"}
+  - {name: "Phys.org", tier: science_news, url: "https://phys.org/rss-feed/"}
+  - {name: "New Scientist", tier: science_news, url: "https://www.newscientist.com/feed/home/"}
+  # Jóhír-gyűjtők: ötletforrás, a hír csak elsődleges forrás megtalálása után kerülhet be
+  - {name: "Fix the News", tier: good_news, url: "https://fixthenews.com/feed"}
+  - {name: "Positive News", tier: good_news, url: "https://www.positive.news/feed/"}
+  - {name: "Reasons to be Cheerful", tier: good_news, url: "https://reasonstobecheerful.world/feed/"}
+  - {name: "Good News Network", tier: good_news, url: "https://www.goodnewsnetwork.org/feed/"}
