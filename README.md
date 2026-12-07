@@ -113,6 +113,9 @@ Cloudflare Worker (releasenote-admin)             GitHub Actions (ReleaseNote wo
   kerülnek a GitHub Actions secretek közé, és onnan nem olvashatók vissza.
 - **Belépés:** admin jelszó (`ADMIN_PASSWORD`, Worker secret). 10 hibás próbálkozás után az IP-t
   15 percre kizárja.
+- **A jelenleg élő Netlify-s admin (`admin/`, releasenote.domapp.link):** az admin jelszó a domapp.link jelszótárában van
+  (Supabase `app_gates`, app = `releasenote`), a https://domapp.link fogaskerekén cserélhető (~1 percen belül érvényes);
+  az `ADMIN_PASSWORD` Netlify-változót már nem használja.
 
 ### Telepítés (egyszer)
 

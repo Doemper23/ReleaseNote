@@ -1,7 +1,7 @@
 import type { Config, Context } from "@netlify/functions";
-import { timingSafeEqual, createHash } from "node:crypto";
+import { createHash } from "node:crypto";
 import { dispatch, listRuns, listSecretNames, putSecret, type Mode } from "../../lib/github.mts";
-import { ghConfig, env } from "../../lib/runtime.mts";
+import { ghConfig } from "../../lib/runtime.mts";
 import { nextRunLabel, parseHHMM, localParts, TZ } from "../../lib/schedule.mts";
 import {
   getRunState, getSettings, saveRunState, saveSettings, setGithubToken, type Settings,
@@ -18,16 +18,42 @@ const REQUIRED_SECRETS = ["TMDB_READ_TOKEN", "SMTP_USER", "SMTP_PASSWORD", "MAIL
 const json = (data: unknown, status = 200) => Response.json(data, { status });
 const err = (message: string, status = 400) => json({ error: message }, status);
 
-function authorized(req: Request, context: Context): boolean {
-  // A projekt Netlify csapat-belépéssel védett: ha a Netlify azonosította a látogatót, beengedjük.
-  if (context.user?.id) return true;
-  // Tartalék: admin jelszó (ha a projekt valaha nyilvánossá válna).
-  const expected = env("ADMIN_PASSWORD");
-  if (!expected) return false;
+// Az admin jelszó a domapp.link jelszótárában van (Supabase public.app_gates, app = "releasenote", bcrypt),
+// és a https://domapp.link fogaskerekén cserélhető. 15 percen belül 10 hibás próbálkozás után 15 perc lezárás.
+const SUPABASE_URL = "https://yykrimvaagjqqovkdjfo.supabase.co";
+const SUPABASE_KEY = "sb_publishable_K60mdX2e28vrwhjC7bgtDA_Dfn7NrY2"; // nyilvános kulcs
+const OK_CACHE_MS = 60_000; // jó jelszó ennyi ideig nem kérdeződik le újra (csere után legfeljebb ennyi a késés)
+const okCache = new Map<string, number>();
+
+type Auth = "ok" | "denied" | "locked" | "unavailable";
+
+async function authorized(req: Request, context: Context): Promise<Auth> {
+  // A projekt Netlify csapat-belépéssel is védhető: ha a Netlify azonosította a látogatót, beengedjük.
+  if (context.user?.id) return "ok";
   const given = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  const a = createHash("sha256").update(given).digest();
-  const b = createHash("sha256").update(expected).digest();
-  return timingSafeEqual(a, b);
+  if (!given) return "denied";
+  const key = createHash("sha256").update(given).digest("hex");
+  const at = okCache.get(key);
+  if (at && Date.now() - at < OK_CACHE_MS) return "ok";
+  let v: unknown;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/app_gate_check`, {
+      method: "POST",
+      headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_app: "releasenote", p_password: given }),
+    });
+    if (!res.ok) return "unavailable";
+    v = await res.json();
+  } catch {
+    return "unavailable";
+  }
+  if (v === -1) return "locked";
+  if (typeof v === "number" && v > 0) {
+    okCache.set(key, Date.now());
+    return "ok";
+  }
+  okCache.delete(key);
+  return "denied";
 }
 
 async function syncMailTo(settings: Settings): Promise<string | null> {
@@ -66,7 +92,10 @@ async function state() {
 }
 
 export default async (req: Request, context: Context) => {
-  if (!authorized(req, context)) return err("Hibás vagy hiányzó admin jelszó.", 401);
+  const auth = await authorized(req, context);
+  if (auth === "locked") return err("Túl sok hibás próbálkozás. Próbáld újra 15 perc múlva.", 429);
+  if (auth === "unavailable") return err("A jelszó ellenőrzése most nem érhető el, próbáld újra később.", 503);
+  if (auth !== "ok") return err("Hibás vagy hiányzó admin jelszó.", 401);
   const route = new URL(req.url).pathname.replace(/^\/api\/?/, "");
 
   try {
