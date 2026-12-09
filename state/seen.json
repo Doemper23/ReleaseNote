@@ -15,6 +15,7 @@
  "movie:1422041": "2026-12-04",
  "movie:1458300": "2026-11-30",
  "movie:1480665": "2026-11-30",
+ "movie:14836": "2026-12-09",
  "movie:1496785": "2026-11-30",
  "movie:1506401": "2026-11-30",
  "movie:1519780": "2026-12-06",
@@ -48,6 +49,7 @@
  "movie:418029": "2026-12-03",
  "movie:42145": "2026-12-07",
  "movie:791523": "2026-12-08",
+ "movie:858035": "2026-12-09",
  "movie:869152": "2026-12-08",
  "movie:913": "2026-12-04",
  "movie:939541": "2026-12-04",
@@ -73,6 +75,8 @@
  "physical:https://hd-report.com/2026/12/05/no-other-choice-releasing-in-limited-4-disc-edition/": "2026-12-06",
  "physical:https://hd-report.com/2026/12/06/4k-blu-rays-from-a24-get-expanded-distribution/": "2026-12-08",
  "physical:https://hd-report.com/2026/12/06/spider-man-brand-new-day-arrives-this-month-in-4k-blu-ray-dvd-steelbook-exclusives/": "2026-12-08",
+ "physical:https://hd-report.com/2026/12/08/4k-blu-ray-releases-dec-2026/": "2026-12-09",
+ "physical:https://hd-report.com/2026/12/08/true-grit-1969-starring-john-wayne-has-been-restored-in-4k-dolby-vision/": "2026-12-09",
  "physical:https://www.blu-ray.com/news/?id=39393": "2026-11-30",
  "physical:https://www.blu-ray.com/news/?id=39394": "2026-11-30",
  "physical:https://www.blu-ray.com/news/?id=39398": "2026-12-01",
@@ -93,5 +97,7 @@
  "physical:https://www.blu-ray.com/news/?id=39431": "2026-12-08",
  "physical:https://www.blu-ray.com/news/?id=39432": "2026-12-08",
  "physical:https://www.blu-ray.com/news/?id=39433": "2026-12-08",
- "physical:https://www.blu-ray.com/news/?id=39434": "2026-12-08"
+ "physical:https://www.blu-ray.com/news/?id=39434": "2026-12-08",
+ "physical:https://www.blu-ray.com/news/?id=39438": "2026-12-09",
+ "physical:https://www.blu-ray.com/news/?id=39439": "2026-12-09"
 }
